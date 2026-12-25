@@ -1,1 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Football Career Sim — Simulatro Games</title>
+  <style>
+    body{margin:0;font-family:system-ui,sans-serif;background:#05080f;color:#e2e8f0;padding:16px}
+    .box{max-width:640px;margin:0 auto;background:#0b101b;border:1px solid #1e293b;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
+    h1{margin:0;color:#eab308;font-size:1.3rem}.sub{color:#94a3b8;font-size:.9rem}
+    .row{display:flex;flex-wrap:wrap;gap:8px}.chip{background:#121a2b;border:1px solid #1e293b;padding:6px 10px;border-radius:8px;font-weight:700;font-size:.82rem}
+    button{background:#22c55e;color:#052e16;border:0;border-radius:10px;padding:11px 14px;font-weight:800;cursor:pointer;text-align:left}
+    button.alt{background:#121a2b;color:#e2e8f0;border:1px solid #1e293b}
+    .log{background:#121a2b;border-radius:10px;padding:10px;font-size:.85rem;max-height:160px;overflow:auto}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Football Career Sim · Simulatro Games</h1>
+    <div class="sub" id="bio">Age 11 · BRA · ST</div>
+    <div class="row" id="hud"></div>
+    <p id="prompt"></p>
+    <div class="row" id="choices"></div>
+    <div class="log" id="log"></div>
+  </div>
+  <script>
+    const g={name:"Lucas Silva",nat:"BRA",pos:"ST",age:11,ovr:44,goals:0,assists:0,trophies:0,bank:1000,club:"Academy",md:1,season:1};
+    const log=t=>{const el=document.getElementById("log");el.innerHTML=`<div>${t}</div>`+el.innerHTML;};
+    const render=()=>{
+      document.getElementById("bio").textContent=`${g.name} · Age ${g.age} · ${g.nat} · ${g.pos} · ${g.club}`;
+      document.getElementById("hud").innerHTML=["OVR "+g.ovr,"S"+g.season+" MD "+g.md+"/10","G "+g.goals,"A "+g.assists,"Trophies "+g.trophies,"£"+g.bank].map(x=>`<span class="chip">${x}</span>`).join("");
+      const ch=document.getElementById("choices");ch.innerHTML="";
+      if(g.age<18){
+        document.getElementById("prompt").textContent=`AGE ${g.age} — Youth choice before going pro:`;
+        [["Street cage drills",2,0,0],["Academy rondos",0,2,0],["Finishing sessions",0,0,2]].forEach(([l,p,a,s])=>{
+          const b=document.createElement("button");b.textContent=l;b.onclick=()=>{g.ovr=Math.min(95,g.ovr+p+a+s);g.age++;log(`Age ${g.age-1}: ${l}`);render();};ch.appendChild(b);
+        });
+      }else{
+        const opp=["Merseyside Reds","Madrid Blancos","Munich Stern","Catalunya Blaugrana"][g.md%4];
+        document.getElementById("prompt").textContent=`Matchday ${g.md} vs ${opp} — Pick your approach:`;
+        [["Attack box",1,0,300],["Playmaker pass",0,1,200],["Rest & rotate",0,0,500]].forEach(([l,go,as,bk])=>{
+          const b=document.createElement("button");b.textContent=`${l} (+£${bk})`;b.onclick=()=>{
+            g.goals+=go;g.assists+=as;g.bank+=bk;if(Math.random()<.45)g.ovr=Math.min(96,g.ovr+1);
+            log(`MD ${g.md} vs ${opp}: ${l}`);g.md++;
+            if(g.md>10){g.md=1;g.season++;g.age++;if(g.ovr>=72){g.trophies++;log("🏆 Season trophy won!");}}
+            render();
+          };ch.appendChild(b);
+        });
+      }
+    };
+    log("Career started at Simulatro Games.");render();
+  </script>
+</body>
+</html>
 
