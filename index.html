@@ -1,1229 +1,1069 @@
-&lt;!DOCTYPE html&gt;
-&lt;html lang=&quot;en&quot;&gt;
-&lt;head&gt;
-  &lt;meta charset=&quot;UTF-8&quot; /&gt;
-  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot; /&gt;
-  &lt;title&gt;Pitch Career Sim&lt;/title&gt;
-  &lt;style&gt;
-    :root {
-      --bg: #05080f;
-      --panel: #0b101b;
-      --panel-2: #121a2b;
-      --border: #1e293b;
-      --text: #e2e8f0;
-      --muted: #8a9bb3;
-      --green: #22c55e;
-      --gold: #eab308;
-      --danger: #ef4444;
-      --accent: #38bdf8;
-      color-scheme: dark;
-    }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100dvh;
-      padding: 12px;
-    }
-
-    .app {
-      max-width: 1120px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .screen { display: none; flex-direction: column; gap: 12px; }
-    .screen.active { display: flex; }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .top-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    h1 { font-size: 1.2rem; font-weight: 900; letter-spacing: 0.03em; }
-    .sub { font-size: 0.84rem; color: var(--muted); }
-
-    .btn {
-      border: none;
-      border-radius: 9px;
-      padding: 9px 14px;
-      font-size: 0.86rem;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-green { background: var(--green); color: #052e16; }
-    .btn-blue { background: var(--accent); color: #082f49; }
-    .btn-gold { background: var(--gold); color: #1c1917; }
-    .btn-dark { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
-
-    .prospects {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    .prospect {
-      background: var(--panel-2);
-      border: 2px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 6px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 5px;
-      cursor: pointer;
-    }
-
-    .prospect.selected {
-      border-color: var(--gold);
-      background: rgba(234, 179, 8, 0.1);
-    }
-
-    .face {
-      width: 84px;
-      height: 84px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: #070c16;
-    }
-
-    .pill {
-      font-size: 0.68rem;
-      font-weight: 800;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: rgba(34, 197, 94, 0.16);
-      color: #4ade80;
-      border: 1px solid rgba(34, 197, 94, 0.35);
-    }
-
-    .attr-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-    }
-
-    .attr-row { display: flex; flex-direction: column; gap: 4px; }
-    .attr-head { display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 700; }
-    .attr-track { height: 8px; background: #05080f; border-radius: 999px; overflow: hidden; }
-    .attr-fill { height: 100%; border-radius: 999px; }
-
-    .choice-btn {
-      width: 100%;
-      text-align: left;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 12px;
-      color: var(--text);
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .choice-btn:hover { border-color: var(--accent); }
-
-    .hud-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-    .chip {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 4px 8px;
-      font-size: 0.73rem;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .grid-main {
-      display: grid;
-      grid-template-columns: 1.2fr 1fr;
-      gap: 12px;
-    }
-
-    @media (max-width: 860px) {
-      .grid-main { grid-template-columns: 1fr; }
-    }
-
-    canvas#pitch {
-      width: 100%;
-      aspect-ratio: 16 / 10;
-      border-radius: 10px;
-      border: 1px solid #1e462d;
-      display: block;
-      background: #14532d;
-    }
-
-    .opportunity {
-      background: #05070c;
-      border: 1px solid rgba(234, 179, 8, 0.45);
-      box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.12);
-      border-radius: 12px;
-      padding: 14px;
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .opportunity.open { display: flex; }
-
-    .opp-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    @media (max-width: 600px) {
-      .opp-grid { grid-template-columns: 1fr; }
-    }
-
-    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-    .tab {
-      background: var(--panel-2);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 0.78rem;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .tab.active { color: var(--accent); border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
-
-    .panel { display: none; flex-direction: column; gap: 8px; }
-    .panel.active { display: flex; }
-
-    .feed { max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-    .feed-item {
-      background: var(--panel-2);
-      border-left: 3px solid var(--accent);
-      border-radius: 6px;
-      padding: 7px 10px;
-      font-size: 0.8rem;
-    }
-    .feed-item.goal { border-left-color: var(--green); }
-    .feed-item.warn { border-left-color: var(--gold); }
-
-    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
-    th, td { padding: 6px; border-bottom: 1px solid var(--border); text-align: left; }
-    tr.me { background: rgba(34, 197, 94, 0.15); font-weight: 800; }
-
-    .box {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .toast {
-      position: fixed;
-      bottom: 14px;
-      right: 14px;
-      background: var(--panel-2);
-      border: 1px solid var(--accent);
-      color: var(--text);
-      padding: 9px 13px;
-      border-radius: 9px;
-      font-size: 0.82rem;
-      font-weight: 800;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.2s ease;
-    }
-    .toast.show { opacity: 1; }
-  &lt;/style&gt;
-&lt;/head&gt;
-&lt;body&gt;
-  &lt;div class=&quot;app&quot;&gt;
-    &lt;!-- SCREEN 1: CHOOSE FOOTBALLER --&gt;
-    &lt;section class=&quot;screen active&quot; id=&quot;screen-starter&quot;&gt;
-      &lt;div class=&quot;card&quot;&gt;
-        &lt;div class=&quot;top-bar&quot;&gt;
-          &lt;div&gt;
-            &lt;h1&gt;Choose Your Footballer&lt;/h1&gt;
-            &lt;p class=&quot;sub&quot;&gt;3 academy prospects at Age 11 · Nation-matched names &amp; realistic tiers&lt;/p&gt;
-          &lt;/div&gt;
-          &lt;button class=&quot;btn btn-dark&quot; id=&quot;reroll-btn&quot; type=&quot;button&quot;&gt;🎲 Reroll 3&lt;/button&gt;
-        &lt;/div&gt;
-
-        <div class="prospects" id="prospects-grid"></div>
-        <div class="attr-list" id="starter-attrs"></div>
-
-        <div class="top-bar">
-          <span class="sub" id="starter-summary">Ready</span>
-          <button class="btn btn-green" id="begin-youth-btn" type="button">Start Youth Journey (Age 11)</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- SCREEN 2: YOUTH JOURNEY (11 -> 17) -->
-    <section class="screen" id="screen-youth">
-      <div class="card" style="background:#05070c;border-color:#1a202c;">
-        <div class="top-bar" style="border-bottom:1px solid rgba(234,179,8,0.22);padding-bottom:10px;">
-          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-            <span id="youth-heading" style="color:#eab308;font-weight:900;letter-spacing:0.06em;text-transform:uppercase;font-size:0.95rem;">AGE 11 · ACADEMY TRIALS</span>
-            <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.84rem;color:var(--text);cursor:pointer;">
-              <input type="checkbox" id="quick-growth-cb" />
-              <span>Quick growth</span>
-            </label>
-          </div>
-          <span class="sub" id="youth-step" style="font-weight:800;letter-spacing:0.05em;">DECISION 1 OF 7</span>
-        </div>
-
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-          <span class="sub" id="youth-player-label" style="text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">AGE 11 · PRO SPECS</span>
-          <span class="sub" id="youth-ovr-label" style="font-weight:800;">OVR 44</span>
-        </div>
-
-        <p id="youth-desc" style="font-size:1rem;font-weight:600;color:var(--text);line-height:1.45;"></p>
-
-        <div id="youth-choices" style="display:flex;flex-direction:column;gap:8px;"></div>
-      </div>
-    </section>
-
-    <!-- SCREEN 2B: CHOOSE CLUB BY LEAGUE & OVR -->
-    <section class="screen" id="screen-club">
-      <div class="card" style="background:#05070c;border-color:#1a202c;">
-        <div class="top-bar" style="border-bottom:1px solid rgba(234,179,8,0.22);padding-bottom:10px;">
-          <div>
-            <h1 style="color:#eab308;">Choose Your Senior Club</h1>
-            <p class="sub" id="club-pick-sub">3 offers from different leagues matched to your OVR</p>
-          </div>
-          <span class="pill" id="club-pick-ovr">OVR 55</span>
-        </div>
-        <div id="club-offers-grid" style="display:flex;flex-direction:column;gap:8px;"></div>
-      </div>
-    </section>
-
-    <!-- SCREEN 3: MAIN CAREER SIM -->
-    <section class="screen" id="screen-career">
-      <div class="card">
-        <div class="top-bar">
-          <h1>⚽ Pitch Career Sim</h1>
-          <div class="hud-row">
-            <span class="chip" id="hud-club">Northbridge FC</span>
-            <span class="chip" id="hud-md">S1 · MD 1/10</span>
-            <span class="chip" id="hud-ovr">OVR 55</span>
-            <span class="chip" id="hud-bank">£6.0k</span>
-            <span class="chip" id="hud-rep">Rep 20</span>
-            <button class="btn btn-gold" id="retire-btn" type="button">Retire & Summary</button>
-            <button class="btn btn-dark" id="new-career-btn" type="button">New Career</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="card" style="background:#05070c;border-color:#1a202c;">
-        <div class="top-bar" style="border-bottom:1px solid rgba(234,179,8,0.22);padding-bottom:10px;">
-          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-            <span id="md-heading" style="color:#eab308;font-weight:900;letter-spacing:0.06em;text-transform:uppercase;font-size:0.95rem;">MATCHDAY 1 · VS MERSEYSIDE REDS</span>
-            <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.84rem;color:var(--text);cursor:pointer;">
-              <input type="checkbox" id="quick-sim-cb" />
-              <span>Quick sim</span>
-            </label>
-          </div>
-          <span class="sub" id="md-counter" style="font-weight:800;letter-spacing:0.05em;">SEASON 1 · 1 OF 10</span>
-        </div>
-
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-          <span class="sub" id="md-player-spec" style="text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">PRO CAREER</span>
-          <span class="sub" id="md-record" style="font-weight:800;">0G · 0A</span>
-        </div>
-
-        <p id="md-prompt" style="font-size:1rem;font-weight:600;color:var(--text);line-height:1.45;"></p>
-
-        <div id="md-choices" style="display:flex;flex-direction:column;gap:8px;"></div>
-      </div>
-
-      <div class="card">
-        <div class="tabs">
-          <button class="tab active" data-tab="player" type="button">Player</button>
-          <button class="tab" data-tab="training" type="button">Training</button>
-          <button class="tab" data-tab="league" type="button">League</button>
-          <button class="tab" data-tab="transfers" type="button">Transfers</button>
-          <button class="tab" data-tab="perks" type="button">Sponsors & Physio</button>
-          <button class="tab" data-tab="history" type="button">History</button>
-          <button class="tab" data-tab="saves" type="button">Saves</button>
-          <button class="tab" data-tab="log" type="button">Log</button>
-        </div>
-
-        <div class="panel active" id="panel-player">
-          <div class="box" id="player-card-info"></div>
-          <div class="attr-list" id="career-attrs"></div>
-        </div>
-
-        <div class="panel" id="panel-training">
-          <div class="box">
-            <div style="display:flex;justify-content:space-between;"><span>Energy</span><strong id="energy-txt">100%</strong></div>
-            <div class="attr-track"><div class="attr-fill" id="energy-bar" style="width:100%;background:var(--green);"></div></div>
-          </div>
-          <div class="hud-row">
-            <button class="btn btn-green" data-train="shooting" type="button">Drill Shooting</button>
-            <button class="btn btn-blue" data-train="pace" type="button">Sprint Work</button>
-            <button class="btn btn-gold" data-train="passing" type="button">Vision Rondo</button>
-            <button class="btn btn-dark" data-train="rest" type="button">Ice Bath</button>
-          </div>
-        </div>
-
-        <div class="panel" id="panel-league">
-          <table>
-            <thead><tr><th>#</th><th>Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead>
-            <tbody id="league-body"></tbody>
-          </table>
-        </div>
-
-        <div class="panel" id="panel-transfers">
-          <div class="box">
-            <strong>Agent & Board Actions</strong>
-            <div class="hud-row">
-              <button class="btn btn-gold" id="req-transfer-btn" type="button">Request Transfer</button>
-              <button class="btn btn-blue" id="req-wage-btn" type="button">Ask Pay Rise</button>
-              <button class="btn btn-dark" id="req-loan-btn" type="button">Request Loan</button>
-            </div>
-          </div>
-          <div id="offers-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-        </div>
-
-        <div class="panel" id="panel-perks">
-          <div class="box">
-            <div style="display:flex;justify-content:space-between;"><strong>Private Physio</strong><span>£4.0k</span></div>
-            <span class="sub">Clears injuries and restores energy to 100%.</span>
-            <button class="btn btn-green" id="physio-btn" type="button">Book Physio</button>
-          </div>
-          <div id="sponsors-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-        </div>
-
-        <div class="panel" id="panel-history">
-          <table>
-            <thead><tr><th>S</th><th>Club</th><th>Pos</th><th>G/A</th><th>Awards</th></tr></thead>
-            <tbody id="history-body"></tbody>
-          </table>
-        </div>
-
-        <div class="panel" id="panel-saves">
-          <div class="box">
-            <strong>Career Save Slots (Local)</strong>
-            <div class="hud-row">
-              <button class="btn btn-green" data-save="1" type="button">Save Slot 1</button>
-              <button class="btn btn-blue" data-load="1" type="button">Load Slot 1</button>
-              <button class="btn btn-green" data-save="2" type="button">Save Slot 2</button>
-              <button class="btn btn-blue" data-load="2" type="button">Load Slot 2</button>
-            </div>
-            <button class="btn btn-dark" id="export-code-btn" type="button">Copy Career Summary</button>
-          </div>
-        </div>
-
-        <div class="panel" id="panel-log">
-          <div class="feed" id="feed"></div>
-        </div>
-      </div>
-
-      <div class="card" id="season-review-card" style="display:none;border-color:var(--gold);">
-        <div class="top-bar">
-          <h2 style="font-size:1rem;font-weight:900;color:#eab308;" id="review-title">Season Review</h2>
-          <button class="btn btn-green" id="close-review-btn" type="button">Continue Next Season</button>
-        </div>
-        <div id="review-body" class="sub" style="line-height:1.55;"></div>
-      </div>
-    </section>
-    <!-- SCREEN 4: CAREER SUMMARY & REAL PLAYER MATCH -->
-    <section class="screen" id="screen-summary">
-      <div class="card" style="background:#05070c;border-color:var(--gold);">
-        <div class="top-bar" style="border-bottom:1px solid rgba(234,179,8,0.28);padding-bottom:10px;">
-          <div>
-            <h1 style="color:#eab308;">All-Time Career Summary</h1>
-            <p class="sub" id="summary-subtitle">Final career numbers & career archetype match</p>
-          </div>
-          <button class="btn btn-green" id="summary-new-btn" type="button">Start New Career</button>
-        </div>
-        <div class="box" id="summary-stats"></div>
-        <div class="box" style="border-color:var(--accent);" id="summary-comparison"></div>
-      </div>
-    </section>
-  &lt;/div&gt;
-
-  &lt;div class=&quot;toast&quot; id=&quot;toast&quot;&gt;&lt;/div&gt;
-
-  &lt;script&gt;
-    (function () {
-      const CLUBS = [
-        { id: &quot;merseyside_red&quot;, name: &quot;Merseyside Reds&quot;, rating: 86, wage: 18000, color: &quot;#ef4444&quot; },
-        { id: &quot;man_sky&quot;, name: &quot;Manchester Sky&quot;, rating: 88, wage: 22000, color: &quot;#38bdf8&quot; },
-        { id: &quot;madrid_blanc&quot;, name: &quot;Madrid Blancos&quot;, rating: 89, wage: 24000, color: &quot;#f8fafc&quot; },
-        { id: &quot;catalunya_blau&quot;, name: &quot;Catalunya Blaugrana&quot;, rating: 87, wage: 20000, color: &quot;#a855f7&quot; },
-        { id: &quot;munich_star&quot;, name: &quot;Munich Stern&quot;, rating: 86, wage: 19000, color: &quot;#dc2626&quot; },
-        { id: &quot;london_gunners&quot;, name: &quot;North London Cannons&quot;, rating: 85, wage: 16500, color: &quot;#f97316&quot; },
-        { id: &quot;turin_zebra&quot;, name: &quot;Turin Zebras&quot;, rating: 81, wage: 11000, color: &quot;#94a3b8&quot; },
-        { id: &quot;harbor_town&quot;, name: &quot;East London Hammers&quot;, rating: 74, wage: 4800, color: &quot;#7c3aed&quot; },
-        { id: &quot;northbridge&quot;, name: &quot;Northbridge Rovers&quot;, rating: 68, wage: 1800, color: &quot;#22c55e&quot; }
-      ];
-
-      const NATIONS = [
-        { code: &quot;ENG&quot;, flag: &quot;🏴󠁧󠁢󠁥󠁮󠁧󠁿&quot;, name: &quot;England&quot; },
-        { code: &quot;BRA&quot;, flag: &quot;🇧🇷&quot;, name: &quot;Brazil&quot; },
-        { code: &quot;ESP&quot;, flag: &quot;🇪🇸&quot;, name: &quot;Spain&quot; },
-        { code: &quot;FRA&quot;, flag: &quot;🇫🇷&quot;, name: &quot;France&quot; },
-        { code: &quot;GER&quot;, flag: &quot;🇩🇪&quot;, name: &quot;Germany&quot; },
-        { code: &quot;ARG&quot;, flag: &quot;🇦🇷&quot;, name: &quot;Argentina&quot; },
-        { code: &quot;CRO&quot;, flag: &quot;🇭🇷&quot;, name: &quot;Croatia&quot; },
-        { code: &quot;KOR&quot;, flag: &quot;🇰🇷&quot;, name: &quot;South Korea&quot; },
-        { code: &quot;NGA&quot;, flag: &quot;🇳🇬&quot;, name: &quot;Nigeria&quot; },
-        { code: &quot;JPN&quot;, flag: &quot;🇯🇵&quot;, name: &quot;Japan&quot; },
-        { code: &quot;ITA&quot;, flag: &quot;🇮🇹&quot;, name: &quot;Italy&quot; },
-        { code: &quot;POR&quot;, flag: &quot;🇵🇹&quot;, name: &quot;Portugal&quot; },
-        { code: &quot;NED&quot;, flag: &quot;🇳🇱&quot;, name: &quot;Netherlands&quot; },
-        { code: &quot;URU&quot;, flag: &quot;🇺🇾&quot;, name: &quot;Uruguay&quot; },
-        { code: &quot;COL&quot;, flag: &quot;🇨🇴&quot;, name: &quot;Colombia&quot; },
-        { code: &quot;MEX&quot;, flag: &quot;🇲🇽&quot;, name: &quot;Mexico&quot; },
-        { code: &quot;MAR&quot;, flag: &quot;🇲🇦&quot;, name: &quot;Morocco&quot; },
-        { code: &quot;SEN&quot;, flag: &quot;🇸🇳&quot;, name: &quot;Senegal&quot; },
-        { code: &quot;USA&quot;, flag: &quot;🇺🇸&quot;, name: &quot;United States&quot; },
-        { code: &quot;BEL&quot;, flag: &quot;🇧🇪&quot;, name: &quot;Belgium&quot; }
-      ];
-
-      const NATION_NAMES = {
-        ENG: { first: [&quot;Oliver&quot;, &quot;Harry&quot;, &quot;Charlie&quot;, &quot;George&quot;, &quot;Leo&quot;], last: [&quot;Smith&quot;, &quot;Walker&quot;, &quot;Davies&quot;, &quot;Wright&quot;, &quot;Evans&quot;] },
-        BRA: { first: [&quot;Lucas&quot;, &quot;Gabriel&quot;, &quot;Matheus&quot;, &quot;Rafael&quot;, &quot;Arthur&quot;], last: [&quot;Silva&quot;, &quot;Santos&quot;, &quot;Oliveira&quot;, &quot;Costa&quot;, &quot;Souza&quot;] },
-        ESP: { first: [&quot;Mateo&quot;, &quot;Hugo&quot;, &quot;Pablo&quot;, &quot;Diego&quot;, &quot;Javier&quot;], last: [&quot;Garcia&quot;, &quot;Lopez&quot;, &quot;Navarro&quot;, &quot;Torres&quot;, &quot;Ruiz&quot;] },
-        FRA: { first: [&quot;Enzo&quot;, &quot;Louis&quot;, &quot;Theo&quot;, &quot;Jules&quot;, &quot;Mathis&quot;], last: [&quot;Laurent&quot;, &quot;Bernard&quot;, &quot;Moreau&quot;, &quot;Simon&quot;, &quot;Rousseau&quot;] },
-        GER: { first: [&quot;Jonas&quot;, &quot;Lukas&quot;, &quot;Leon&quot;, &quot;Felix&quot;, &quot;Tim&quot;], last: [&quot;Bauer&quot;, &quot;Weber&quot;, &quot;Wagner&quot;, &quot;Fischer&quot;, &quot;Becker&quot;] },
-        ARG: { first: [&quot;Thiago&quot;, &quot;Lautaro&quot;, &quot;Facundo&quot;, &quot;Joaquin&quot;, &quot;Julian&quot;], last: [&quot;Alvarez&quot;, &quot;Fernandez&quot;, &quot;Diaz&quot;, &quot;Gomez&quot;, &quot;Paz&quot;] },
-        CRO: { first: [&quot;Luka&quot;, &quot;Ivan&quot;, &quot;Marko&quot;, &quot;Josip&quot;, &quot;Domagoj&quot;], last: [&quot;Kovac&quot;, &quot;Modric&quot;, &quot;Babic&quot;, &quot;Horvat&quot;, &quot;Peric&quot;] },
-        KOR: { first: [&quot;Min-jun&quot;, &quot;Ji-hoon&quot;, &quot;Seo-jun&quot;, &quot;Hyun-woo&quot;, &quot;Jae-min&quot;], last: [&quot;Park&quot;, &quot;Kim&quot;, &quot;Lee&quot;, &quot;Choi&quot;, &quot;Jung&quot;] },
-        NGA: { first: [&quot;Chinedu&quot;, &quot;Tunde&quot;, &quot;Emeka&quot;, &quot;Kelechi&quot;, &quot;Obinna&quot;], last: [&quot;Osei&quot;, &quot;Adeyemi&quot;, &quot;Okonkwo&quot;, &quot;Balogun&quot;, &quot;Eze&quot;] },
-        JPN: { first: [&quot;Haruto&quot;, &quot;Ren&quot;, &quot;Sota&quot;, &quot;Kaito&quot;, &quot;Yuto&quot;], last: [&quot;Sato&quot;, &quot;Takahashi&quot;, &quot;Tanaka&quot;, &quot;Watanabe&quot;, &quot;Ito&quot;] },
-        ITA: { first: [&quot;Lorenzo&quot;, &quot;Matteo&quot;, &quot;Federico&quot;, &quot;Nicolo&quot;, &quot;Davide&quot;], last: [&quot;Rossi&quot;, &quot;Conti&quot;, &quot;Esposito&quot;, &quot;Ricci&quot;, &quot;Greco&quot;] },
-        POR: { first: [&quot;Diogo&quot;, &quot;Rafael&quot;, &quot;Goncalo&quot;, &quot;Joao&quot;, &quot;Tomas&quot;], last: [&quot;Silva&quot;, &quot;Ferreira&quot;, &quot;Pereira&quot;, &quot;Carvalho&quot;, &quot;Mendes&quot;] },
-        NED: { first: [&quot;Daan&quot;, &quot;Sem&quot;, &quot;Bram&quot;, &quot;Milan&quot;, &quot;Noah&quot;], last: [&quot;De Vries&quot;, &quot;Bakker&quot;, &quot;Jansen&quot;, &quot;Visser&quot;, &quot;Smit&quot;] },
-        URU: { first: [&quot;Federico&quot;, &quot;Darwin&quot;, &quot;Facundo&quot;, &quot;Rodrigo&quot;, &quot;Matias&quot;], last: [&quot;Suarez&quot;, &quot;Gimenez&quot;, &quot;Vecino&quot;, &quot;Araujo&quot;, &quot;Bentancur&quot;] },
-        COL: { first: [&quot;Luis&quot;, &quot;James&quot;, &quot;Jhon&quot;, &quot;Daniel&quot;, &quot;Mateo&quot;], last: [&quot;Rodriguez&quot;, &quot;Diaz&quot;, &quot;Cuadrado&quot;, &quot;Zapata&quot;, &quot;Mina&quot;] },
-        MEX: { first: [&quot;Santiago&quot;, &quot;Hirving&quot;, &quot;Edson&quot;, &quot;Diego&quot;, &quot;Carlos&quot;], last: [&quot;Hernandez&quot;, &quot;Lozano&quot;, &quot;Alvarez&quot;, &quot;Ochoa&quot;, &quot;Vela&quot;] },
-        MAR: { first: [&quot;Achraf&quot;, &quot;Hakim&quot;, &quot;Brahim&quot;, &quot;Azzedine&quot;, &quot;Bilal&quot;], last: [&quot;Hakimi&quot;, &quot;Ziyech&quot;, &quot;En-Nesyri&quot;, &quot;Amrabat&quot;, &quot;El Khannouss&quot;] },
-        SEN: { first: [&quot;Sadio&quot;, &quot;Ismaila&quot;, &quot;Pape&quot;, &quot;Nicolas&quot;, &quot;Iliman&quot;], last: [&quot;Mane&quot;, &quot;Sarr&quot;, &quot;Gueye&quot;, &quot;Jackson&quot;, &quot;Ndiaye&quot;] },
-        USA: { first: [&quot;Christian&quot;, &quot;Tyler&quot;, &quot;Giovanni&quot;, &quot;Weston&quot;, &quot;Ricardo&quot;], last: [&quot;Pulisic&quot;, &quot;Adams&quot;, &quot;Reyna&quot;, &quot;McKennie&quot;, &quot;Pepi&quot;] },
-        BEL: { first: [&quot;Kevin&quot;, &quot;Jeremy&quot;, &quot;Lois&quot;, &quot;Amadou&quot;, &quot;Charles&quot;], last: [&quot;De Bruyne&quot;, &quot;Doku&quot;, &quot;Openda&quot;, &quot;Onana&quot;, &quot;Lukaku&quot;] }
-      };
-
-      const POSITIONS = [&quot;ST&quot;, &quot;LW&quot;, &quot;CAM&quot;, &quot;CM&quot;];
-      const YOUTH_STAGES = [
-        { age: 11, title: &quot;Age 11 · Neighborhood Cages&quot;, desc: &quot;A rainy Tuesday evening and the local iron cage is packed with older kids. You get one chance to earn a spot.&quot;, choices: [
-          { label: &quot;Take on the full-back 1v1&quot;, pace: 2, shooting: 0, passing: 0, rep: 1, bank: 100, note: &quot;Slightly sharper first-step speed.&quot; },
-          { label: &quot;Play quick one-twos &amp; keep it moving&quot;, pace: 0, shooting: 0, passing: 2, rep: 1, bank: 0, note: &quot;Cleaner short passing under pressure.&quot; },
-          { label: &quot;Crash the back post on rebounds&quot;, pace: 0, shooting: 2, passing: 0, rep: 1, bank: 0, note: &quot;Marginal lift to finishing.&quot; }
-        ]},
-        { age: 12, title: &quot;Age 12 · District Cup&quot;, desc: &quot;Your U12 coach pulls you aside before penalties—nobody expects a hero, just composure.&quot;, choices: [
-          { label: &quot;Pick the corner &amp; hit it early&quot;, pace: 0, shooting: 2, passing: 0, rep: 2, bank: 0, note: &quot;Small bump to shot accuracy.&quot; },
-          { label: &quot;Set up a teammate for the tap-in&quot;, pace: 0, shooting: 0, passing: 2, rep: 2, bank: 150, note: &quot;Tiny boost to vision &amp; trust.&quot; },
-          { label: &quot;Outrun the press down the touchline&quot;, pace: 2, shooting: 0, passing: 0, rep: 1, bank: 0, note: &quot;Slight gain in sprint pace.&quot; }
-        ]},
-        { age: 13, title: &quot;Age 13 · Academy Trial&quot;, desc: &quot;Scouts are in the stands taking notes on your off-the-ball habits rather than tricks.&quot;, choices: [
-          { label: &quot;Time runs behind the center-back&quot;, pace: 2, shooting: 0, passing: 0, rep: 2, bank: 0, note: &quot;Minor pace tick.&quot; },
-          { label: &quot;Drop deep to break the first line&quot;, pace: 0, shooting: 0, passing: 2, rep: 2, bank: 200, note: &quot;Small passing improvement.&quot; },
-          { label: &quot;Stay narrow &amp; test the keeper&quot;, pace: 0, shooting: 2, passing: 0, rep: 1, bank: 0, note: &quot;Slight finishing edge.&quot; }
-        ]},
-        { age: 14, title: &quot;Age 14 · Growth Spurt&quot;, desc: &quot;Your knees ache after training and your stride feels slightly awkward. How do you adapt?&quot;, choices: [
-          { label: &quot;Short stride drills on grass&quot;, pace: 2, shooting: 0, passing: 0, rep: 1, bank: 0, note: &quot;Gentle pace adjustment.&quot; },
-          { label: &quot;Wall-pass rhythm work&quot;, pace: 0, shooting: 0, passing: 2, rep: 1, bank: 250, note: &quot;Modest passing bump.&quot; },
-          { label: &quot;Light balance &amp; curled shots&quot;, pace: 0, shooting: 2, passing: 0, rep: 2, bank: 0, note: &quot;Small shooting gain.&quot; }
-        ]},
-        { age: 15, title: &quot;Age 15 · Rivalry Derby&quot;, desc: &quot;A packed U15 derby where tempers flare and space disappears in the final third.&quot;, choices: [
-          { label: &quot;Hit early diagonal switches&quot;, pace: 0, shooting: 0, passing: 2, rep: 2, bank: 250, note: &quot;Slight boost to distribution.&quot; },
-          { label: &quot;Attack the gap on transitions&quot;, pace: 2, shooting: 0, passing: 0, rep: 2, bank: 0, note: &quot;Small acceleration gain.&quot; },
-          { label: &quot;Take a quick snap-shot in traffic&quot;, pace: 0, shooting: 2, passing: 0, rep: 2, bank: 0, note: &quot;Tiny shooting bump.&quot; }
-        ]},
-        { age: 16, title: &quot;Age 16 · Scholarship Choices&quot;, desc: &quot;The club offers a modest youth stipend if you commit to their development plan.&quot;, choices: [
-          { label: &quot;Focus on one-touch triangles&quot;, pace: 0, shooting: 0, passing: 2, rep: 2, bank: 500, note: &quot;Small passing lift.&quot; },
-          { label: &quot;Work on near-post strikes&quot;, pace: 0, shooting: 2, passing: 0, rep: 2, bank: 300, note: &quot;Modest shooting tick.&quot; },
-          { label: &quot;Track back &amp; burst forward&quot;, pace: 2, shooting: 0, passing: 0, rep: 2, bank: 400, note: &quot;Light pace increase.&quot; }
-        ]},
-        { age: 17, title: &quot;Age 17 · Reserve Bench&quot;, desc: &quot;Called up to the senior reserves for the last 20 minutes—one clean action could stick.&quot;, choices: [
-          { label: &quot;Recycle possession calmly&quot;, pace: 0, shooting: 0, passing: 2, rep: 3, bank: 500, note: &quot;Slight passing polish.&quot; },
-          { label: &quot;Stretch the back line late&quot;, pace: 2, shooting: 0, passing: 0, rep: 3, bank: 400, note: &quot;Minor pace bump.&quot; },
-          { label: &quot;Fire on the half-turn&quot;, pace: 0, shooting: 2, passing: 0, rep: 3, bank: 500, note: &quot;Small finishing lift.&quot; }
-        ]}
-      ];
-
-      const SPONSORS = [
-        { id: &quot;stride&quot;, name: &quot;Stride Boot Co.&quot;, repReq: 30, bonus: 2500, signed: false },
-        { id: &quot;pulse&quot;, name: &quot;Pulse Hydration&quot;, repReq: 55, bonus: 6500, signed: false },
-        { id: &quot;apex&quot;, name: &quot;Apex Global Kit&quot;, repReq: 80, bonus: 15000, signed: false }
-      ];
-
-      const state = {
-        prospects: [],
-        selectedIdx: 0,
-        youthIdx: 0,
-        season: 1,
-        matchday: 1,
-        clubId: &quot;northbridge&quot;,
-        wage: 1800,
-        bankroll: 6000,
-        reputation: 20,
-        mentality: &quot;balanced&quot;,
-        injuryWeeks: 0,
-        transferRequested: false,
-        loanActive: false,
-        sponsors: SPONSORS.map((s) =&gt; ({ ...s })),
-        player: null,
-        table: [],
-        contractYears: 3,
-        boardConfidence: 75,
-        caps: 0,
-        intlGoals: 0,
-        history: [],
-        feed: [],
-        match: { running: false, paused: false, minute: 0, home: 0, away: 0, goals: 0, assists: 0, decs: 0, opp: null, timer: null, bx: 0.5, by: 0.5 }
-      };
-
-      const randInt = (a, b) =&gt; Math.floor(Math.random() * (b - a + 1)) + a;
-      const getClub = (id) =&gt; {
-        if (state.activeClub &amp;&amp; state.activeClub.id === id) return state.activeClub;
-        return CLUBS.find((c) =&gt; c.id === id) || CLUBS[0];
-      };
-      const getOVR = (p = state.player) =&gt; p ? Math.round((p.pace + p.shooting + p.passing) / 3) : 44;
-
-      function toast(msg) {
-        const el = document.getElementById(&quot;toast&quot;);
-        el.textContent = msg;
-        el.classList.add(&quot;show&quot;);
-        clearTimeout(toast._t);
-        toast._t = setTimeout(() =&gt; el.classList.remove(&quot;show&quot;), 1800);
-      }
-
-      function faceSVG(name) {
-        let h = 2166136261;
-        for (let i = 0; i &lt; name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 16777619);
-        const seed = Math.abs(h);
-        const skins = [&quot;#f5cfa8&quot;, &quot;#e2b285&quot;, &quot;#c58652&quot;, &quot;#975b32&quot;, &quot;#5f371c&quot;];
-        const hairs = [&quot;#1d1714&quot;, &quot;#462917&quot;, &quot;#6f3f21&quot;, &quot;#9b7248&quot;];
-        const skin = skins[seed % skins.length];
-        const hair = hairs[(seed &gt;&gt; 3) % hairs.length];
-        const style = (seed &gt;&gt; 6) % 3;
-        const r = [];
-        const px = (x, y, c) =&gt; r.push(`&lt;rect x=&quot;${x}&quot; y=&quot;${y}&quot; width=&quot;1&quot; height=&quot;1&quot; fill=&quot;${c}&quot;/&gt;`);
-
-        // Hair crown (14x14 retro head grid)
-        for (let x = 4; x &lt;= 9; x++) px(x, 1, hair);
-        for (let x = 3; x &lt;= 10; x++) px(x, 2, hair);
-        for (let x = 3; x &lt;= 10; x++) px(x, 3, hair);
-        if (style === 0) {
-          px(7, 4, hair); px(8, 4, hair); px(9, 4, hair);
-        } else if (style === 1) {
-          px(3, 4, hair); px(9, 4, hair); px(10, 4, hair);
-        } else {
-          px(3, 4, hair); px(4, 4, hair); px(10, 4, hair);
-        }
-
-        // Face &amp; ears
-        for (let y = 4; y &lt;= 10; y++) for (let x = 3; x &lt;= 10; x++) {
-          if (y === 4 &amp;&amp; r.some((item) =&gt; item.includes(`x=&quot;${x}&quot; y=&quot;4&quot;`))) continue;
-          px(x, y, skin);
-        }
-        px(2, 6, skin); px(2, 7, skin);
-        px(11, 6, skin); px(11, 7, skin);
-        for (let x = 4; x &lt;= 9; x++) px(x, 11, skin);
-        px(5, 12, skin); px(6, 12, skin); px(7, 12, skin); px(8, 12, skin);
-
-        // Angled brows &amp; eyes like retro fighter/sim portraits
-        px(4, 6, &quot;#0b0f17&quot;); px(5, 6, &quot;#0b0f17&quot;); px(5, 7, &quot;#0b0f17&quot;);
-        px(9, 6, &quot;#0b0f17&quot;); px(8, 6, &quot;#0b0f17&quot;); px(8, 7, &quot;#0b0f17&quot;);
-
-        // Mouth / stubble accent
-        if (seed % 2 === 0) {
-          for (let x = 5; x &lt;= 8; x++) px(x, 9, hair);
-          px(6, 10, &quot;#0b0f17&quot;); px(7, 10, &quot;#0b0f17&quot;);
-        } else {
-          for (let x = 5; x &lt;= 8; x++) px(x, 10, &quot;#0b0f17&quot;);
-        }
-
-        return `&lt;svg class=&quot;face&quot; viewBox=&quot;0 0 14 14&quot; shape-rendering=&quot;crispEdges&quot; aria-hidden=&quot;true&quot;&gt;&lt;rect width=&quot;14&quot; height=&quot;14&quot; fill=&quot;#111317&quot;/&gt;${r.join(&quot;&quot;)}&lt;/svg&gt;`;
-      }
-
-      function renderBars(el, p) {
-        const stamina = Math.max(30, Math.min(99, Math.round((p.energy + p.pace) / 2)));
-        const tech = Math.max(30, Math.min(99, Math.round((p.shooting + p.passing) / 2)));
-        const iq = Math.max(30, Math.min(99, Math.round(p.passing * 0.7 + p.form * 3)));
-        const rows = [
-          [&quot;Pace&quot;, p.pace, &quot;#ef4444&quot;],
-          [&quot;Shooting&quot;, p.shooting, &quot;#f97316&quot;],
-          [&quot;Passing&quot;, p.passing, &quot;#eab308&quot;],
-          [&quot;Stamina&quot;, stamina, &quot;#22c55e&quot;],
-          [&quot;Technique&quot;, tech, &quot;#3b82f6&quot;],
-          [&quot;Football IQ&quot;, iq, &quot;#a855f7&quot;]
-        ];
-        el.innerHTML = rows.map(([k, v, c]) =&gt; `
-          &lt;div class=&quot;attr-row&quot;&gt;
-            &lt;div class=&quot;attr-head&quot;&gt;&lt;span class=&quot;sub&quot;&gt;${k}&lt;/span&gt;&lt;span&gt;${v}&lt;/span&gt;&lt;/div&gt;
-            &lt;div class=&quot;attr-track&quot;&gt;&lt;div class=&quot;attr-fill&quot; style=&quot;width:${Math.max(5, Math.min(100, v))}%;background:${c};&quot;&gt;&lt;/div&gt;&lt;/div&gt;
-          &lt;/div&gt;
-        `).join(&quot;&quot;);
-      }
-
-      function showScreen(id) {
-        document.querySelectorAll(&quot;.screen&quot;).forEach((s) =&gt; s.classList.remove(&quot;active&quot;));
-        document.getElementById(id).classList.add(&quot;active&quot;);
-      }
-
-      function rollProspects() {
-        const tiers = [randInt(46, 51), randInt(42, 46), randInt(37, 41)];
-        const nationPool = [...NATIONS].sort(() =&gt; Math.random() - 0.5).slice(0, 3);
-        const posPool = [...POSITIONS].sort(() =&gt; Math.random() - 0.5).slice(0, 3);
-        state.prospects = tiers.map((base, i) =&gt; {
-          const nation = nationPool[i];
-          const pool = NATION_NAMES[nation.code] || NATION_NAMES.ENG;
-          const name = `${pool.first[randInt(0, 4)]} ${pool.last[randInt(0, 4)]}`;
-          const pos = posPool[i];
-          return {
-            name, nation, pos, age: 11, form: 6.5, energy: 100,
-            pace: Math.max(30, Math.min(60, base + randInt(-3, 4))),
-            shooting: Math.max(30, Math.min(60, base + randInt(-3, 4))),
-            passing: Math.max(30, Math.min(60, base + randInt(-3, 4)))
-          };
-        });
-        state.selectedIdx = 0;
-        renderStarter();
-      }
-
-      function renderStarter() {
-        const grid = document.getElementById(&quot;prospects-grid&quot;);
-        grid.innerHTML = state.prospects.map((pr, i) =&gt; `
-          &lt;div class=&quot;prospect ${i === state.selectedIdx ? &quot;selected&quot; : &quot;&quot;}&quot; data-p=&quot;${i}&quot;&gt;
-            ${faceSVG(pr.name)}
-            &lt;div style=&quot;font-size:0.78rem;font-weight:800;&quot;&gt;${pr.name}&lt;/div&gt;
-            &lt;div style=&quot;display:flex;gap:4px;align-items:center;&quot;&gt;&lt;span class=&quot;pill&quot;&gt;${pr.pos}&lt;/span&gt;&lt;span class=&quot;sub&quot;&gt;${pr.nation.flag} ${pr.nation.code}&lt;/span&gt;&lt;/div&gt;
-            &lt;div class=&quot;sub&quot;&gt;Age ${pr.age} · OVR ${getOVR(pr)}&lt;/div&gt;
-            
-          &lt;/div&gt;
-        `).join(&quot;&quot;);
-        grid.querySelectorAll(&quot;[data-p]&quot;).forEach((el) =&gt; {
-          el.addEventListener(&quot;click&quot;, () =&gt; { state.selectedIdx = Number(el.dataset.p); renderStarter(); });
-        });
-        const p = state.prospects[state.selectedIdx];
-        if (p) {
-          renderBars(document.getElementById(&quot;starter-attrs&quot;), p);
-          document.getElementById(&quot;starter-summary&quot;).textContent = `${p.name} (${p.nation.flag} ${p.pos} · OVR ${getOVR(p)})`;
-        }
-      }
-
-      function startYouth() {
-        const chosen = state.prospects[state.selectedIdx];
-        if (!chosen) return;
-        state.player = { ...chosen, goals: 0, assists: 0, apps: 0, trophies: 0, seasonGoals: 0, seasonAssists: 0, morale: 85 };
-        state.season = 1; state.matchday = 1; state.clubId = &quot;northbridge&quot;; state.wage = 1800;
-        state.bankroll = 6000; state.reputation = 20; state.injuryWeeks = 0;
-        state.transferRequested = false; state.loanActive = false;
-        state.sponsors = SPONSORS.map((x) =&gt; ({ ...x }));
-        state.feed = [];
-        state.youthIdx = 0;
-        renderYouth();
-        showScreen(&quot;screen-youth&quot;);
-      }
-
-      function finishYouthToPro() {
-        state.player.age = 18;
-        initLeague();
-        state.match.opp = pickOpp();
-        addFeed(`Turned 18! ${state.player.name} debuts for Northbridge Rovers (OVR ${getOVR()}).`, &quot;goal&quot;);
-        showScreen(&quot;screen-career&quot;);
-        renderCareer();
-        drawPitch();
-      }
-
-      const REAL_LEAGUES = {
-        ENG: &quot;Premier League&quot;,
-        BRA: &quot;Campeonato Brasileiro Série A&quot;,
-        ESP: &quot;La Liga&quot;,
-        FRA: &quot;Ligue 1&quot;,
-        GER: &quot;Bundesliga&quot;,
-        ARG: &quot;Liga Profesional&quot;,
-        CRO: &quot;HNL&quot;,
-        KOR: &quot;K League 1&quot;,
-        NGA: &quot;NPFL&quot;,
-        JPN: &quot;J1 League&quot;,
-        ITA: &quot;Serie A&quot;,
-        POR: &quot;Liga Portugal&quot;,
-        NED: &quot;Eredivisie&quot;,
-        URU: &quot;Primera División&quot;,
-        COL: &quot;Categoría Primera A&quot;,
-        MEX: &quot;Liga MX&quot;,
-        MAR: &quot;Botola Pro&quot;,
-        SEN: &quot;Ligue 1&quot;,
-        USA: &quot;Major League Soccer&quot;,
-        BEL: &quot;Belgian Pro League&quot;
-      };
-
-      const LEAGUE_OFFERS = [
-        { id: &quot;northbridge&quot;, name: &quot;Northbridge Rovers&quot;, league: &quot;EFL Championship&quot;, rating: 68, wage: 1800, color: &quot;#22c55e&quot; },
-        { id: &quot;valle_azul&quot;, name: &quot;Valle Azul CF&quot;, league: &quot;La Liga&quot;, rating: 71, wage: 2900, color: &quot;#38bdf8&quot; },
-        { id: &quot;rhein_werk&quot;, name: &quot;Rhein Werk 09&quot;, league: &quot;Bundesliga&quot;, rating: 75, wage: 5200, color: &quot;#eab308&quot; },
-        { id: &quot;merseyside_red&quot;, name: &quot;Merseyside Reds&quot;, league: &quot;Premier League&quot;, rating: 86, wage: 18000, color: &quot;#ef4444&quot; },
-        { id: &quot;madrid_blanc&quot;, name: &quot;Madrid Blancos&quot;, league: &quot;La Liga&quot;, rating: 89, wage: 24000, color: &quot;#f8fafc&quot; },
-        { id: &quot;munich_star&quot;, name: &quot;Munich Stern&quot;, league: &quot;Bundesliga&quot;, rating: 86, wage: 19000, color: &quot;#dc2626&quot; }
-      ];
-
-      function openClubSelection() {
-        const ovr = getOVR();
-        document.getElementById(&quot;club-pick-ovr&quot;).textContent = `OVR ${ovr}`;
-        const natCode = (state.player &amp;&amp; state.player.nation &amp;&amp; state.player.nation.code) || &quot;ENG&quot;;
-        const natName = (state.player &amp;&amp; state.player.nation &amp;&amp; state.player.nation.name) || &quot;England&quot;;
-        const homeClub = {
-          id: `home_${natCode.toLowerCase()}`,
-          name: `${natName} Sporting`,
-          league: REAL_LEAGUES[natCode] || &quot;Premier League&quot;,
-          rating: Math.max(66, Math.min(86, ovr + 12)),
-          wage: Math.max(2200, ovr * 160),
-          color: &quot;#22c55e&quot;
-        };
-        const picks = [
-          homeClub,
-          LEAGUE_OFFERS[1],
-          ovr &gt;= 68 ? LEAGUE_OFFERS[3] : LEAGUE_OFFERS[2]
-        ];
-        const box = document.getElementById(&quot;club-offers-grid&quot;);
-        box.innerHTML = picks.map((c, i) =&gt; {
-          const ok = ovr &gt;= c.rating - 24 || i === 0;
-          return `
-            &lt;button class=&quot;choice-btn&quot; data-pickclub=&quot;${i}&quot; ${ok ? &quot;&quot; : &quot;disabled&quot;} type=&quot;button&quot;&gt;
-              &lt;div style=&quot;display:flex;justify-content:space-between;align-items:center;font-weight:800;&quot;&gt;
-                &lt;span&gt;${c.name} · &lt;span class=&quot;sub&quot;&gt;${c.league}&lt;/span&gt;&lt;/span&gt;
-                &lt;span style=&quot;color:var(--green);&quot;&gt;£${(c.wage / 1000).toFixed(1)}k/w&lt;/span&gt;
-              &lt;/div&gt;
-              &lt;span class=&quot;sub&quot;&gt;Rating ${c.rating} · ${ok ? &quot;Offer on the table&quot; : `Need higher OVR for ${c.league}`}&lt;/span&gt;
-            &lt;/button&gt;
-          `;
-        }).join(&quot;&quot;);
-        box.querySelectorAll(&quot;[data-pickclub]&quot;).forEach((btn) =&gt; btn.addEventListener(&quot;click&quot;, () =&gt; {
-          const c = picks[Number(btn.dataset.pickclub)];
-          state.activeClub = c; state.clubId = c.id; state.wage = c.wage; state.bankroll += c.wage;
-          initLeague(); state.match.opp = pickOpp();
-          addFeed(`Signed for ${c.name} (${c.league}) at age 18!`, &quot;goal&quot;);
-          showScreen(&quot;screen-career&quot;); renderCareer();
-        }));
-        showScreen(&quot;screen-club&quot;);
-      }
-
-      function finishYouthToPro() {
-        state.player.age = 18;
-        openClubSelection();
-      }
-
-      function renderYouth() {
-        const st = YOUTH_STAGES[state.youthIdx];
-        document.getElementById(&quot;youth-heading&quot;).textContent = st.title.toUpperCase();
-        document.getElementById(&quot;youth-step&quot;).textContent = `DECISION ${state.youthIdx + 1} OF ${YOUTH_STAGES.length}`;
-        document.getElementById(&quot;youth-player-label&quot;).textContent = `${state.player.name} · ${state.player.nation.flag} ${state.player.pos}`;
-        document.getElementById(&quot;youth-ovr-label&quot;).textContent = `OVR ${getOVR()}`;
-        document.getElementById(&quot;youth-desc&quot;).textContent = st.desc;
-
-        const box = document.getElementById(&quot;youth-choices&quot;);
-        box.innerHTML = st.choices.map((c, i) =&gt; `
-          &lt;button class=&quot;choice-btn&quot; data-yc=&quot;${i}&quot; type=&quot;button&quot;&gt;
-            &lt;div style=&quot;display:flex;justify-content:space-between;align-items:center;font-weight:700;&quot;&gt;
-              &lt;span&gt;${c.label}&lt;/span&gt;
-              &lt;span class=&quot;sub&quot; style=&quot;font-size:0.74rem;letter-spacing:0.06em;&quot;&gt;${c.bank ? `£${c.bank}` : &quot;FREE&quot;}&lt;/span&gt;
-            &lt;/div&gt;
-            &lt;span class=&quot;sub&quot;&gt;${c.note}&lt;/span&gt;
-          &lt;/button&gt;
-        `).join(&quot;&quot;);
-
-        box.querySelectorAll(&quot;[data-yc]&quot;).forEach((btn) =&gt; {
-          btn.addEventListener(&quot;click&quot;, () =&gt; {
-            const c = st.choices[Number(btn.dataset.yc)];
-            state.player.pace = Math.min(92, state.player.pace + c.pace);
-            state.player.shooting = Math.min(92, state.player.shooting + c.shooting);
-            state.player.passing = Math.min(92, state.player.passing + c.passing);
-            state.reputation = Math.min(100, state.reputation + c.rep);
-            state.bankroll += c.bank;
-            addFeed(`Age ${st.age}: ${c.label}`, &quot;goal&quot;);
-            state.youthIdx += 1;
-            if (document.getElementById(&quot;quick-growth-cb&quot;).checked) {
-              while (state.youthIdx &lt; YOUTH_STAGES.length) {
-                const rem = YOUTH_STAGES[state.youthIdx].choices[0];
-                state.player.pace = Math.min(92, state.player.pace + rem.pace);
-                state.player.shooting = Math.min(92, state.player.shooting + rem.shooting);
-                state.player.passing = Math.min(92, state.player.passing + rem.passing);
-                state.reputation = Math.min(100, state.reputation + rem.rep);
-                state.bankroll += rem.bank;
-                state.youthIdx += 1;
-              }
-              finishYouthToPro();
-            } else if (state.youthIdx &lt; YOUTH_STAGES.length) {
-              renderYouth();
-            } else {
-              finishYouthToPro();
-            }
-          });
-        });
-      }
-
-      function initLeague() {
-        state.table = CLUBS.map((c) =&gt; ({ id: c.id, name: c.name, rating: c.rating, p: 0, w: 0, d: 0, l: 0, gd: 0, pts: 0 }));
-      }
-      function pickOpp() {
-        const list = CLUBS.filter((c) =&gt; c.id !== state.clubId);
-        return list[(state.matchday + state.season) % list.length];
-      }
-      function addFeed(text, cls = &quot;&quot;) {
-        state.feed.unshift({ text, cls });
-        if (state.feed.length &gt; 30) state.feed.pop();
-        document.getElementById(&quot;feed&quot;).innerHTML = state.feed.map((f) =&gt; `&lt;div class=&quot;feed-item ${f.cls}&quot;&gt;${f.text}&lt;/div&gt;`).join(&quot;&quot;);
-      }
-
-      const MD_PROMPTS = [
-        &quot;The gaffer hands you the ball before kick-off against {opp}.&quot;,
-        &quot;Tight midfield battle vs {opp} — how do you impose yourself?&quot;,
-        &quot;Away crowd is loud at {opp}. Pick your matchday approach.&quot;,
-        &quot;Late-game pressure vs {opp} — decide the decisive play.&quot;
-      ];
-
-      function resolveMatchdayChoice(optIdx) {
-        const opp = state.match.opp || pickOpp();
-        const club = getClub(state.clubId);
-        const p = state.player;
-        const choices = [
-          { label: &quot;Hunt the killer ball&quot;, kind: &quot;passing&quot;, fee: &quot;FREE&quot;, boost: 0.14 },
-          { label: &quot;Attack the box directly&quot;, kind: &quot;shooting&quot;, fee: &quot;FREE&quot;, boost: 0.16 },
-          { label: &quot;Press &amp; counter-attack&quot;, kind: &quot;pace&quot;, fee: &quot;£500&quot;, boost: 0.15 }
-        ];
-        const ch = choices[optIdx] || choices[0];
-        if (optIdx === 2 &amp;&amp; state.bankroll &gt;= 500) state.bankroll -= 500;
-        const posFit = (p.pos === &quot;ST&quot; &amp;&amp; ch.kind === &quot;shooting&quot;) ||
-          ((p.pos === &quot;CAM&quot; || p.pos === &quot;CM&quot;) &amp;&amp; ch.kind === &quot;passing&quot;) ||
-          (p.pos === &quot;LW&quot; &amp;&amp; ch.kind === &quot;pace&quot;);
-        const fitBonus = posFit ? 0.14 : 0.04;
-        if (posFit) {
-          p[ch.kind] = Math.min(96, p[ch.kind] + (Math.random() &lt; 0.35 ? 1 : 0));
-          p.morale = Math.min(100, p.morale + 3);
-        }
-
-        const edge = (club.rating + getOVR() * 0.35 - opp.rating) / 14 + fitBonus;
-        const h = Math.max(0, Math.round(Math.random() * 2.2 + edge + ch.boost));
-        const a = Math.max(0, Math.round(Math.random() * 1.9 - edge * 0.5));
-        const posProfiles = {
-          ST:  { goalBase: 0.48, assistBase: 0.16 },
-          LW:  { goalBase: 0.36, assistBase: 0.28 },
-          CAM: { goalBase: 0.26, assistBase: 0.42 },
-          CM:  { goalBase: 0.15, assistBase: 0.34 }
-        };
-        const prof = posProfiles[p.pos] || posProfiles.ST;
-        const goalProb = Math.min(0.75, prof.goalBase + (ch.kind === &quot;shooting&quot; ? 0.14 : 0) + (p.shooting - 60) * 0.004);
-        const assistProb = Math.min(0.72, prof.assistBase + (ch.kind === &quot;passing&quot; ? 0.16 : 0) + (p.passing - 60) * 0.004);
-        const g = h &gt; 0 &amp;&amp; Math.random() &lt; goalProb ? 1 : 0;
-        const as = h &gt; g &amp;&amp; Math.random() &lt; assistProb ? 1 : 0;
-
-        p.apps += 1; p.goals += g; p.assists += as;
-        p.seasonGoals = (p.seasonGoals || 0) + g;
-        p.seasonAssists = (p.seasonAssists || 0) + as;
-        p.energy = Math.max(25, p.energy - 14);
-        state.bankroll += Math.round(state.wage * 0.5);
-        state.reputation = Math.min(100, state.reputation + g * 2 + (h &gt; a ? 3 : 0));
-
-        const uRow = state.table.find((r) =&gt; r.id === state.clubId);
-        const oRow = state.table.find((r) =&gt; r.id === opp.id);
-        if (uRow &amp;&amp; oRow) {
-          uRow.p += 1; oRow.p += 1; uRow.gd += h - a; oRow.gd += a - h;
-          if (h &gt; a) { uRow.w += 1; uRow.pts += 3; oRow.l += 1; }
-          else if (a &gt; h) { oRow.w += 1; oRow.pts += 3; uRow.l += 1; }
-          else { uRow.d += 1; oRow.d += 1; uRow.pts += 1; oRow.pts += 1; }
-        }
-        addFeed(`MD ${state.matchday}: ${club.name} ${h}-${a} ${opp.name} (${g}G, ${as}A)`, h &gt;= a ? &quot;goal&quot; : &quot;warn&quot;);
-
-        state.matchday += 1;
-        if (state.matchday &gt; 10) {
-          const sorted = [...state.table].sort((x, y) =&gt; y.pts - x.pts || y.gd - x.gd);
-          const pos = sorted.findIndex((r) =&gt; r.id === state.clubId) + 1;
-          const prize = pos === 1 ? 15000 : pos &lt;= 3 ? 6000 : 2000;
-          state.bankroll += prize;
-
-          // Season-based realistic attribute &amp; OVR progression
-          const outputScore = p.seasonGoals * 2 + p.seasonAssists * 1.5;
-          const growth = outputScore &gt;= 10 ? 3 : outputScore &gt;= 5 ? 2 : 1;
-          const agePenalty = p.age &gt;= 31 ? -1 : 0;
-          const delta = Math.max(-2, growth + agePenalty);
-          p.pace = Math.max(35, Math.min(96, p.pace + delta));
-          p.shooting = Math.max(35, Math.min(96, p.shooting + (p.seasonGoals &gt;= 4 ? delta + 1 : delta)));
-          p.passing = Math.max(35, Math.min(96, p.passing + (p.seasonAssists &gt;= 3 ? delta + 1 : delta)));
-
-          // Team &amp; individual awards
-          const teamAwards = [];
-          const indivAwards = [];
-          let euroBonus = 0;
-          if (pos === 1) {
-            p.trophies += 1;
-            state.reputation = Math.min(100, state.reputation + 10);
-            teamAwards.push(&quot;🏆 League Champions&quot;);
-          }
-          const simTie = (label, baseEdge) =&gt; {
-            const r16 = Math.random() &lt; baseEdge ? &quot;QF&quot; : &quot;R16&quot;;
-            if (r16 === &quot;R16&quot;) return `${label} R16`;
-            const qf = Math.random() &lt; baseEdge * 0.92 ? &quot;SF&quot; : &quot;QF&quot;;
-            if (qf === &quot;QF&quot;) return `${label} QF`;
-            const sf = Math.random() &lt; baseEdge * 0.85 ? &quot;FINAL&quot; : &quot;SF&quot;;
-            if (sf === &quot;SF&quot;) return `${label} SF`;
-            const won = Math.random() &lt; baseEdge * 0.82;
-            if (won) { p.trophies += 1; euroBonus += 12000; return `🏆 ${label} Champions`; }
-            return `${label} Runners-Up`;
-          };
-          const edgeEuro = Math.min(0.92, Math.max(0.35, (getOVR() + club.rating) / 185));
-          if (pos &lt;= 4) teamAwards.push(simTie(&quot;Champions League&quot;, edgeEuro));
-          else if (pos &lt;= 6) teamAwards.push(simTie(&quot;Europa League&quot;, Math.min(0.95, edgeEuro + 0.08)));
-          else teamAwards.push(simTie(&quot;Conference League&quot;, Math.min(0.97, edgeEuro + 0.14)));
-          state.bankroll += euroBonus;
-          if (p.seasonGoals &gt;= 6) indivAwards.push(&quot;⚽ Golden Boot&quot;);
-          if (p.seasonAssists &gt;= 5) indivAwards.push(&quot;🎯 Playmaker of the Year&quot;);
-          if (p.age &lt;= 21 &amp;&amp; outputScore &gt;= 6) indivAwards.push(&quot;🌟 Young Player of the Season&quot;);
-          if (pos &lt;= 2 &amp;&amp; outputScore &gt;= 9) indivAwards.push(&quot;🏅 Player of the Season&quot;);
-
-          const awardsLine = [...teamAwards, ...indivAwards].length
-            ? [...teamAwards, ...indivAwards].join(&quot; · &quot;)
-            : &quot;No awards this season&quot;;
-
-          document.getElementById(&quot;review-title&quot;).textContent = `Season ${state.season} Review · ${club.name}`;
-          document.getElementById(&quot;review-body&quot;).innerHTML =
-            `&lt;strong&gt;League Finish:&lt;/strong&gt; #${pos} of ${CLUBS.length}&lt;br&gt;` +
-            `&lt;strong&gt;Player Output:&lt;/strong&gt; ${p.seasonGoals} goals, ${p.seasonAssists} assists · New OVR ${getOVR()} (${delta &gt;= 0 ? `+${delta}` : delta})&lt;br&gt;` +
-            `&lt;strong&gt;Awards Won:&lt;/strong&gt; ${awardsLine}&lt;br&gt;` +
-            `&lt;strong&gt;Prize &amp; Europe:&lt;/strong&gt; +£${((prize + euroBonus) / 1000).toFixed(1)}k total · Reputation ${state.reputation} · Bankroll £${(state.bankroll / 1000).toFixed(1)}k · Trophies ${p.trophies}`;
-          document.getElementById(&quot;season-review-card&quot;).style.display = &quot;flex&quot;;
-          const intlTournament = state.season % 4 === 0 ? &quot;World Cup&quot; : state.season % 2 === 0 ? &quot;Continental Cup&quot; : null;
-          let intlLine = &quot;&quot;;
-          if (intlTournament &amp;&amp; getOVR() &gt;= 58) {
-            const c = Math.max(2, Math.min(6, Math.round(getOVR() / 16)));
-            const ig = Math.max(0, Math.round((p.seasonGoals / 4) * Math.random()));
-            state.caps += c;
-            state.intlGoals += ig;
-            if (Math.random() &lt; (getOVR() + state.reputation) / 185) {
-              p.trophies += 1;
-              intlLine = `&lt;br&gt;&lt;strong&gt;International:&lt;/strong&gt; ${p.nation.flag} Won the ${intlTournament}! (+${c} caps, +${ig} intl G)`;
-            } else {
-              intlLine = `&lt;br&gt;&lt;strong&gt;International:&lt;/strong&gt; ${p.nation.flag} ${intlTournament} Knockout Run (+${c} caps, +${ig} intl G)`;
-            }
-          }
-          document.getElementById(&quot;review-body&quot;).innerHTML += intlLine;
-
-          state.history.push({
-            s: state.season,
-            club: club.name,
-            pos: `#${pos}`,
-            ga: `${sGoals}G/${sAssists}A`,
-            awards: awardsLine
-          });
-
-          state.contractYears = Math.max(0, state.contractYears - 1);
-          if (pos &lt;= 4) state.boardConfidence = Math.min(100, state.boardConfidence + 8);
-          else if (pos &gt;= 8) state.boardConfidence = Math.max(15, state.boardConfidence - 12);
-
-          state.season += 1; state.matchday = 1; p.age += 1; p.energy = 100;
-          p.seasonGoals = 0; p.seasonAssists = 0;
-          initLeague();
-          try { localStorage.setItem(&quot;pitch_sim_slot_auto&quot;, JSON.stringify(state)); } catch (_) {}
-        }
-        state.match.opp = pickOpp();
-      }
-
-      function renderCareer() {
-        const p = state.player;
-        if (!p) return;
-        const club = getClub(state.clubId);
-        const opp = state.match.opp || pickOpp();
-        document.getElementById(&quot;hud-club&quot;).textContent = club.name;
-        document.getElementById(&quot;hud-md&quot;).textContent = `S${state.season} · MD ${state.matchday}/10`;
-        document.getElementById(&quot;hud-ovr&quot;).textContent = `OVR ${getOVR()}`;
-        document.getElementById(&quot;hud-bank&quot;).textContent = `£${(state.bankroll / 1000).toFixed(1)}k`;
-        document.getElementById(&quot;hud-rep&quot;).textContent = `Rep ${state.reputation}`;
-
-        document.getElementById(&quot;md-heading&quot;).textContent = `MATCHDAY ${state.matchday} · VS ${opp.name.toUpperCase()}`;
-        document.getElementById(&quot;md-counter&quot;).textContent = `SEASON ${state.season} · ${state.matchday} OF 10`;
-        document.getElementById(&quot;md-player-spec&quot;).textContent = `${p.name} · ${p.nation.flag} ${p.pos} · AGE ${p.age}`;
-        document.getElementById(&quot;md-record&quot;).textContent = `${p.goals}G · ${p.assists}A`;
-        document.getElementById(&quot;md-prompt&quot;).textContent = MD_PROMPTS[(state.matchday - 1) % MD_PROMPTS.length].replace(&quot;{opp}&quot;, opp.name);
-
-        const mdChoices = [
-          { label: &quot;Hunt the killer ball&quot;, note: &quot;Playmaker route · Passing focus&quot;, fee: &quot;FREE&quot; },
-          { label: &quot;Attack the box directly&quot;, note: &quot;Striker route · Finishing focus&quot;, fee: &quot;FREE&quot; },
-          { label: &quot;Press &amp; counter-attack&quot;, note: &quot;High tempo · Extra stamina &amp; pace&quot;, fee: &quot;£500&quot; }
-        ];
-        const mdBox = document.getElementById(&quot;md-choices&quot;);
-        mdBox.innerHTML = mdChoices.map((c, i) =&gt; `
-          &lt;button class=&quot;choice-btn&quot; data-mdchoice=&quot;${i}&quot; type=&quot;button&quot;&gt;
-            &lt;div style=&quot;display:flex;justify-content:space-between;align-items:center;font-weight:700;&quot;&gt;
-              &lt;span&gt;${c.label}&lt;/span&gt;
-              &lt;span class=&quot;sub&quot; style=&quot;font-size:0.74rem;letter-spacing:0.06em;&quot;&gt;${c.fee}&lt;/span&gt;
-            &lt;/div&gt;
-            &lt;span class=&quot;sub&quot;&gt;${c.note}&lt;/span&gt;
-          &lt;/button&gt;
-        `).join(&quot;&quot;);
-        mdBox.querySelectorAll(&quot;[data-mdchoice]&quot;).forEach((btn) =&gt; btn.addEventListener(&quot;click&quot;, () =&gt; {
-          const idx = Number(btn.dataset.mdchoice);
-          const steps = document.getElementById(&quot;quick-sim-cb&quot;).checked ? 3 : 1;
-          for (let i = 0; i &lt; steps; i++) resolveMatchdayChoice(idx);
-          renderCareer();
-        }));
-
-        document.getElementById(&quot;player-card-info&quot;).innerHTML = `&lt;div style=&quot;display:flex;gap:10px;align-items:center;&quot;&gt;${faceSVG(p.name)}&lt;div&gt;&lt;strong&gt;${p.name}&lt;/strong&gt;&lt;div class=&quot;sub&quot;&gt;${p.nation.flag} ${p.nation.name} · ${p.pos} · Age ${p.age} · £${(state.wage / 1000).toFixed(1)}k/w (${state.contractYears}y left)&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;Club: ${p.goals}G/${p.assists}A (${p.apps} apps) · Intl: ${state.caps} caps, ${state.intlGoals}G · Board ${state.boardConfidence}%&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;`;
-        document.getElementById(&quot;history-body&quot;).innerHTML = state.history.map((h) =&gt; `&lt;tr&gt;&lt;td&gt;S${h.s}&lt;/td&gt;&lt;td&gt;${h.club}&lt;/td&gt;&lt;td&gt;${h.pos}&lt;/td&gt;&lt;td&gt;${h.ga}&lt;/td&gt;&lt;td&gt;${h.awards}&lt;/td&gt;&lt;/tr&gt;`).join(&quot;&quot;);
-        renderBars(document.getElementById(&quot;career-attrs&quot;), p);
-        document.getElementById(&quot;energy-txt&quot;).textContent = `${Math.round(p.energy)}%`;
-        document.getElementById(&quot;energy-bar&quot;).style.width = `${p.energy}%`;
-
-        const sorted = [...state.table].sort((a, b) =&gt; b.pts - a.pts || b.gd - a.gd);
-        document.getElementById(&quot;league-body&quot;).innerHTML = sorted.map((r, i) =&gt; `&lt;tr class=&quot;${r.id === state.clubId ? &quot;me&quot; : &quot;&quot;}&quot;&gt;&lt;td&gt;${i + 1}&lt;/td&gt;&lt;td&gt;${r.name}&lt;/td&gt;&lt;td&gt;${r.p}&lt;/td&gt;&lt;td&gt;${r.w}&lt;/td&gt;&lt;td&gt;${r.d}&lt;/td&gt;&lt;td&gt;${r.l}&lt;/td&gt;&lt;td&gt;${r.gd}&lt;/td&gt;&lt;td&gt;${r.pts}&lt;/td&gt;&lt;/tr&gt;`).join(&quot;&quot;);
-
-        const ovr = getOVR();
-        document.getElementById(&quot;offers-list&quot;).innerHTML = CLUBS.filter((c) =&gt; c.id !== state.clubId).map((c) =&gt; {
-          const ok = ovr &gt;= c.rating - 14 || (state.transferRequested &amp;&amp; ovr &gt;= c.rating - 18);
-          return `&lt;div class=&quot;box&quot;&gt;&lt;div style=&quot;display:flex;justify-content:space-between;&quot;&gt;&lt;strong&gt;${c.name} (${c.rating})&lt;/strong&gt;&lt;span&gt;£${(c.wage / 1000).toFixed(1)}k/w&lt;/span&gt;&lt;/div&gt;&lt;button class=&quot;btn ${ok ? &quot;btn-green&quot; : &quot;btn-dark&quot;}&quot; data-sign=&quot;${c.id}&quot; ${ok ? &quot;&quot; : &quot;disabled&quot;} type=&quot;button&quot;&gt;${ok ? &quot;Sign Contract&quot; : `Need OVR ${c.rating - 14}`}&lt;/button&gt;&lt;/div&gt;`;
-        }).join(&quot;&quot;);
-        document.querySelectorAll(&quot;[data-sign]&quot;).forEach((btn) =&gt; btn.addEventListener(&quot;click&quot;, () =&gt; {
-          const c = getClub(btn.dataset.sign);
-          state.clubId = c.id; state.wage = c.wage; state.bankroll += c.wage; state.transferRequested = false; state.loanActive = false;
-          state.match.opp = pickOpp();
-          addFeed(`Signed for ${c.name}!`, &quot;goal&quot;);
-          toast(`Welcome to ${c.name}`);
-          renderCareer();
-        }));
-
-        document.getElementById(&quot;sponsors-list&quot;).innerHTML = state.sponsors.map((sp) =&gt; {
-          const ok = !sp.signed &amp;&amp; state.reputation &gt;= sp.repReq;
-          return `&lt;div class=&quot;box&quot;&gt;&lt;div style=&quot;display:flex;justify-content:space-between;&quot;&gt;&lt;strong&gt;${sp.name}&lt;/strong&gt;&lt;span&gt;+£${(sp.bonus / 1000).toFixed(1)}k&lt;/span&gt;&lt;/div&gt;&lt;button class=&quot;btn ${sp.signed ? &quot;btn-dark&quot; : ok ? &quot;btn-gold&quot; : &quot;btn-dark&quot;}&quot; data-sp=&quot;${sp.id}&quot; ${ok ? &quot;&quot; : &quot;disabled&quot;} type=&quot;button&quot;&gt;${sp.signed ? &quot;Signed&quot; : ok ? &quot;Claim Deal&quot; : `Rep ${sp.repReq}`}&lt;/button&gt;&lt;/div&gt;`;
-        }).join(&quot;&quot;);
-        document.querySelectorAll(&quot;[data-sp]&quot;).forEach((btn) =&gt; btn.addEventListener(&quot;click&quot;, () =&gt; {
-          const sp = state.sponsors.find((x) =&gt; x.id === btn.dataset.sp);
-          if (!sp || sp.signed) return;
-          sp.signed = true; state.bankroll += sp.bonus;
-          addFeed(`Sponsor signed: ${sp.name}`, &quot;goal&quot;);
-          renderCareer();
-        }));
-      }
-
-      document.getElementById(&quot;reroll-btn&quot;).addEventListener(&quot;click&quot;, rollProspects);
-      document.getElementById(&quot;begin-youth-btn&quot;).addEventListener(&quot;click&quot;, startYouth);
-      document.getElementById(&quot;close-review-btn&quot;).addEventListener(&quot;click&quot;, () =&gt; {
-        document.getElementById(&quot;season-review-card&quot;).style.display = &quot;none&quot;;
-      });
-            function openSummary() {
-        const p = state.player;
-        if (!p) return;
-        const club = getClub(state.clubId);
-        const totalGA = p.goals + p.assists;
-        let compName = &quot;Ronaldo Nazário&quot;;
-        let compNote = &quot;Explosive box threat whose career combined devastating bursts with clinical finishing.&quot;;
-        if (p.trophies &gt;= 4 &amp;&amp; totalGA &gt;= 14) {
-          compName = &quot;Lionel Messi&quot;;
-          compNote = &quot;Generational playmaker and scorer with historic trophies and decisive final-third craft.&quot;;
-        } else if (p.trophies &gt;= 3 &amp;&amp; p.goals &gt;= 10) {
-          compName = &quot;Cristiano Ronaldo&quot;;
-          compNote = &quot;Relentless trophy collector and big-stage scorer built on longevity and drive.&quot;;
-        } else if (p.trophies &gt;= 2 &amp;&amp; p.passing &gt;= 78) {
-          compName = &quot;Zinedine Zidane&quot;;
-          compNote = &quot;Elegance, big-match composure, and championship control across major finals.&quot;;
-        } else if (p.assists &gt; p.goals) {
-          compName = &quot;Xavi Hernández&quot;;
-          compNote = &quot;Metronome career defined by ball retention, angles, and unlocking defenses.&quot;;
-        } else if (p.pace &gt;= 84) {
-          compName = &quot;Pelé&quot;;
-          compNote = &quot;Electric movement, inventive flair, and title-winning output from youth to legend.&quot;;
-        }
-
-        document.getElementById(&quot;summary-stats&quot;).innerHTML = `
-          &lt;div style=&quot;display:flex;gap:12px;align-items:center;&quot;&gt;
-            ${faceSVG(p.name)}
-            &lt;div&gt;
-              &lt;strong style=&quot;font-size:1.05rem;&quot;&gt;${p.name}&lt;/strong&gt;
-              &lt;div class=&quot;sub&quot;&gt;${p.nation.flag} ${p.nation.name} · ${p.pos} · Retired at Age ${p.age} · Final Club: ${club.name}&lt;/div&gt;
-            &lt;/div&gt;
-          &lt;/div&gt;
-          &lt;div class=&quot;sub&quot; style=&quot;margin-top:8px;line-height:1.6;&quot;&gt;
-            &lt;strong&gt;Seasons:&lt;/strong&gt; ${state.season} · &lt;strong&gt;Appearances:&lt;/strong&gt; ${p.apps}&lt;br&gt;
-            &lt;strong&gt;Goals:&lt;/strong&gt; ${p.goals} · &lt;strong&gt;Assists:&lt;/strong&gt; ${p.assists} · &lt;strong&gt;G/A:&lt;/strong&gt; ${totalGA}&lt;br&gt;
-            &lt;strong&gt;Peak/Final OVR:&lt;/strong&gt; ${getOVR()} · &lt;strong&gt;Trophies:&lt;/strong&gt; ${p.trophies} · &lt;strong&gt;Reputation:&lt;/strong&gt; ${state.reputation} · &lt;strong&gt;Bankroll:&lt;/strong&gt; £${(state.bankroll / 1000).toFixed(1)}k
-          &lt;/div&gt;
-        `;
-        document.getElementById(&quot;summary-comparison&quot;).innerHTML = `
-          &lt;div class=&quot;sub&quot; style=&quot;text-transform:uppercase;letter-spacing:0.06em;color:var(--accent);font-weight:800;&quot;&gt;Similar Real-World Career&lt;/div&gt;
-          &lt;strong style=&quot;font-size:1.1rem;&quot;&gt;${compName}&lt;/strong&gt;
-          &lt;p class=&quot;sub&quot;&gt;${compNote}&lt;/p&gt;
-        `;
-        showScreen(&quot;screen-summary&quot;);
-      }
-
-      document.getElementById(&quot;retire-btn&quot;).addEventListener(&quot;click&quot;, openSummary);
-      document.getElementById(&quot;summary-new-btn&quot;).addEventListener(&quot;click&quot;, () =&gt; { rollProspects(); showScreen(&quot;screen-starter&quot;); });
-      document.getElementById(&quot;new-career-btn&quot;).addEventListener(&quot;click&quot;, () =&gt; { clearInterval(state.match.timer); state.match.running = false; rollProspects(); showScreen(&quot;screen-starter&quot;); });
-      document.querySelectorAll(&quot;.tab&quot;).forEach((t) =&gt; t.addEventListener(&quot;click&quot;, () =&gt; {
-        document.querySelectorAll(&quot;.tab&quot;).forEach((x) =&gt; x.classList.remove(&quot;active&quot;));
-        document.querySelectorAll(&quot;.panel&quot;).forEach((x) =&gt; x.classList.remove(&quot;active&quot;));
-        t.classList.add(&quot;active&quot;);
-        document.getElementById(`panel-${t.dataset.tab}`).classList.add(&quot;active&quot;);
-      }));
-      document.querySelectorAll(&quot;[data-train]&quot;).forEach((b) =&gt; b.addEventListener(&quot;click&quot;, () =&gt; {
-        const k = b.dataset.train;
-        if (k === &quot;rest&quot;) { state.player.energy = Math.min(100, state.player.energy + 25); addFeed(&quot;Ice bath: +25% energy.&quot;); }
-        else { state.player[k] = Math.min(99, state.player[k] + 1); state.player.energy = Math.max(20, state.player.energy - 15); addFeed(`Trained ${k} +1.`); }
-        renderCareer();
-      }));
-      document.getElementById(&quot;physio-btn&quot;).addEventListener(&quot;click&quot;, () =&gt; {
-        if (state.bankroll &lt; 4000) { toast(&quot;Need £4.0k&quot;); return; }
-        state.bankroll -= 4000; state.injuryWeeks = 0; state.player.energy = 100; addFeed(&quot;Physio complete!&quot;, &quot;goal&quot;); renderCareer();
-      });
-      document.getElementById(&quot;req-transfer-btn&quot;).addEventListener(&quot;click&quot;, () =&gt; { state.transferRequested = true; state.reputation = Math.min(100, state.reputation + 4); addFeed(&quot;Transfer request submitted.&quot;, &quot;warn&quot;); renderCareer(); });
-      document.getElementById(&quot;req-wage-btn&quot;).addEventListener(&quot;click&quot;, () =&gt; { state.wage = Math.round(state.wage * 1.15); addFeed(`Wage bumped to £${(state.wage / 1000).toFixed(1)}k/w.`, &quot;goal&quot;); renderCareer(); });
-      document.getElementById(&quot;req-loan-btn&quot;).addEventListener(&quot;click&quot;, () =&gt; { state.loanActive = true; state.bankroll += 2500; state.player.energy = Math.min(100, state.player.energy + 15); addFeed(&quot;Loan spell +£2.5k.&quot;, &quot;goal&quot;); renderCareer(); });
-
-      document.querySelectorAll(&quot;[data-save]&quot;).forEach((b) =&gt; b.addEventListener(&quot;click&quot;, () =&gt; {
-        try {
-          const snap = { ...state, match: { running: false, paused: false, minute: 0, home: 0, away: 0, goals: 0, assists: 0, decs: 0, opp: state.match.opp, timer: null, bx: 0.5, by: 0.5 } };
-          localStorage.setItem(`pitch_sim_slot_${b.dataset.save}`, JSON.stringify(snap));
-          toast(`Saved to Slot ${b.dataset.save}`);
-        } catch (_) { toast(&quot;Save unavailable&quot;); }
-      }));
-      document.querySelectorAll(&quot;[data-load]&quot;).forEach((b) =&gt; b.addEventListener(&quot;click&quot;, () =&gt; {
-        try {
-          const raw = localStorage.getItem(`pitch_sim_slot_${b.dataset.load}`);
-          if (!raw) { toast(&quot;Empty slot&quot;); return; }
-          const d = JSON.parse(raw);
-          Object.assign(state, d);
-          state.match.timer = null; state.match.running = false;
-          showScreen(&quot;screen-career&quot;); renderCareer();
-          toast(`Loaded Slot ${b.dataset.load}`);
-        } catch (_) { toast(&quot;Load failed&quot;); }
-      }));
-      document.getElementById(&quot;export-code-btn&quot;).addEventListener(&quot;click&quot;, () =&gt; {
-        const p = state.player || {};
-        const txt = `${p.name || &quot;Player&quot;} (${(p.nation &amp;&amp; p.nation.code) || &quot;PRO&quot;} ${p.pos || &quot;&quot;}) · S${state.season} · OVR ${getOVR()} · ${p.goals || 0}G/${p.assists || 0}A · ${p.trophies || 0} Trophies`;
-        try { navigator.clipboard.writeText(txt); } catch (_) {}
-        toast(&quot;Copied career summary&quot;);
-      });
-      rollProspects();
-      initLeague();
-    })();
-  &lt;/script&gt;
-&lt;/body&gt;
-&lt;/html&gt;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pitch Career Sim</title>
+<style>
+:root {
+--bg: #05080f;
+--panel: #0b101b;
+--panel-2: #121a2b;
+--border: #1e293b;
+--text: #e2e8f0;
+--muted: #8a9bb3;
+--green: #22c55e;
+--gold: #eab308;
+--danger: #ef4444;
+--accent: #38bdf8;
+color-scheme: dark;
+}
+​* { box-sizing: border-box; margin: 0; padding: 0; }
+​body {
+font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+background: var(--bg);
+color: var(--text);
+min-height: 100dvh;
+padding: 12px;
+}
+​.app {
+max-width: 1120px;
+margin: 0 auto;
+display: flex;
+flex-direction: column;
+gap: 12px;
+}
+​.screen { display: none; flex-direction: column; gap: 12px; }
+.screen.active { display: flex; }
+​.card {
+background: var(--panel);
+border: 1px solid var(--border);
+border-radius: 10px;
+padding: 14px;
+display: flex;
+flex-direction: column;
+gap: 12px;
+}
+​.top-bar {
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+justify-content: space-between;
+gap: 8px;
+}
+​h1 { font-size: 1.2rem; font-weight: 900; letter-spacing: 0.03em; }
+.sub { font-size: 0.84rem; color: var(--muted); }
+​.btn {
+border: none;
+border-radius: 9px;
+padding: 9px 14px;
+font-size: 0.86rem;
+font-weight: 800;
+cursor: pointer;
+}
+​.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-green { background: var(--green); color: #052e16; }
+.btn-blue { background: var(--accent); color: #082f49; }
+.btn-gold { background: var(--gold); color: #1c1917; }
+.btn-dark { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+​.prospects {
+display: grid;
+grid-template-columns: repeat(3, minmax(0, 1fr));
+gap: 8px;
+}
+​.prospect {
+background: var(--panel-2);
+border: 2px solid var(--border);
+border-radius: 12px;
+padding: 10px 6px;
+display: flex;
+flex-direction: column;
+align-items: center;
+text-align: center;
+gap: 5px;
+cursor: pointer;
+}
+​.prospect.selected {
+border-color: var(--gold);
+background: rgba(234, 179, 8, 0.1);
+}
+​.face {
+width: 84px;
+height: 84px;
+border-radius: 14px;
+border: 1px solid var(--border);
+background: #070c16;
+}
+​.pill {
+font-size: 0.68rem;
+font-weight: 800;
+padding: 2px 7px;
+border-radius: 999px;
+background: rgba(34, 197, 94, 0.16);
+color: #4ade80;
+border: 1px solid rgba(34, 197, 94, 0.35);
+}
+​.attr-list {
+display: flex;
+flex-direction: column;
+gap: 8px;
+background: var(--panel-2);
+border: 1px solid var(--border);
+border-radius: 12px;
+padding: 12px;
+}
+​.attr-row { display: flex; flex-direction: column; gap: 4px; }
+.attr-head { display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 700; }
+.attr-track { height: 8px; background: #05080f; border-radius: 999px; overflow: hidden; }
+.attr-fill { height: 100%; border-radius: 999px; }
+​.choice-btn {
+width: 100%;
+text-align: left;
+background: var(--panel-2);
+border: 1px solid var(--border);
+border-radius: 11px;
+padding: 12px;
+color: var(--text);
+cursor: pointer;
+display: flex;
+flex-direction: column;
+gap: 4px;
+}
+​.choice-btn:hover { border-color: var(--accent); }
+​.hud-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.chip {
+background: var(--panel-2);
+border: 1px solid var(--border);
+border-radius: 8px;
+padding: 4px 8px;
+font-size: 0.73rem;
+font-weight: 800;
+font-variant-numeric: tabular-nums;
+}
+​.grid-main {
+display: grid;
+grid-template-columns: 1.2fr 1fr;
+gap: 12px;
+}
+​@media (max-width: 860px) {
+.grid-main { grid-template-columns: 1fr; }
+}
+​canvas#pitch {
+width: 100%;
+aspect-ratio: 16 / 10;
+border-radius: 10px;
+border: 1px solid #1e462d;
+display: block;
+background: #14532d;
+}
+​.opportunity {
+background: #05070c;
+border: 1px solid rgba(234, 179, 8, 0.45);
+box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.12);
+border-radius: 12px;
+padding: 14px;
+display: none;
+flex-direction: column;
+gap: 10px;
+}
+​.opportunity.open { display: flex; }
+​.opp-grid {
+display: grid;
+grid-template-columns: repeat(3, minmax(0, 1fr));
+gap: 8px;
+}
+​@media (max-width: 600px) {
+.opp-grid { grid-template-columns: 1fr; }
+}
+​.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tab {
+background: var(--panel-2);
+color: var(--muted);
+border: 1px solid var(--border);
+border-radius: 8px;
+padding: 6px 10px;
+font-size: 0.78rem;
+font-weight: 800;
+cursor: pointer;
+}
+.tab.active { color: var(--accent); border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
+​.panel { display: none; flex-direction: column; gap: 8px; }
+.panel.active { display: flex; }
+​.feed { max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.feed-item {
+background: var(--panel-2);
+border-left: 3px solid var(--accent);
+border-radius: 6px;
+padding: 7px 10px;
+font-size: 0.8rem;
+}
+.feed-item.goal { border-left-color: var(--green); }
+.feed-item.warn { border-left-color: var(--gold); }
+​table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+th, td { padding: 6px; border-bottom: 1px solid var(--border); text-align: left; }
+tr.me { background: rgba(34, 197, 94, 0.15); font-weight: 800; }
+​.box {
+background: var(--panel-2);
+border: 1px solid var(--border);
+border-radius: 10px;
+padding: 10px;
+display: flex;
+flex-direction: column;
+gap: 6px;
+}
+​.toast {
+position: fixed;
+bottom: 14px;
+right: 14px;
+background: var(--panel-2);
+border: 1px solid var(--accent);
+color: var(--text);
+padding: 9px 13px;
+border-radius: 9px;
+font-size: 0.82rem;
+font-weight: 800;
+pointer-events: none;
+opacity: 0;
+transition: opacity 0.2s ease;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+<!-- SCREEN 1: CHOOSE FOOTBALLER -->
+<section class="screen active" id="screen-starter">
+<div class="card">
+<div class="top-bar">
+<div>
+<h1>Choose Your Footballer</h1>
+<p class="sub">3 academy prospects at Age 11 · Nation-matched names & realistic tiers</p>
+</div>
+<button class="btn btn-dark" id="reroll-btn" type="button">🎲 Reroll 3</button>
+</div>
+​<div class="prospects" id="prospects-grid"></div>
+<div class="attr-list" id="starter-attrs"></div>
+​<div class="top-bar">
+<span class="sub" id="starter-summary">Ready</span>
+<button class="btn btn-green" id="begin-youth-btn" type="button">Start Youth Journey (Age 11)</button>
+</div>
+</div>
+</section>
+​<!-- SCREEN 2: YOUTH JOURNEY (11 -> 17) -->
+<section class="screen" id="screen-youth">
+<div class="card" style="background:#05070c;border-color:#1a202c;">
+<div class="top-bar" style="border-bottom:1px solid rgba(234,179,8,0.22);padding-bottom:10px;">
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+<span id="youth-heading" style="color:#eab308;font-weight:900;letter-spacing:0.06em;text-transform:uppercase;font-size:0.95rem;">AGE 11 · ACADEMY TRIALS</span>
+<label style="display:inline-flex;align-items:center;gap:6px;font-size:0.84rem;color:var(--text);cursor:pointer;">
+<input type="checkbox" id="quick-growth-cb" />
+<span>Quick growth</span>
+</label>
+</div>
+<span class="sub" id="youth-step" style="font-weight:800;letter-spacing:0.05em;">DECISION 1 OF 7</span>
+</div>
+​<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+<span class="sub" id="youth-player-label" style="text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">AGE 11 · PRO SPECS</span>
+<span class="sub" id="youth-ovr-label" style="font-weight:800;">OVR 44</span>
+</div>
+​<p id="youth-desc" style="font-size:1rem;font-weight:600;color:var(--text);line-height:1.45;"></p>
+​<div id="youth-choices" style="display:flex;flex-direction:column;gap:8px;"></div>
+</div>
+</section>
+​<!-- SCREEN 2B: CHOOSE CLUB BY LEAGUE & OVR -->
+<section class="screen" id="screen-club">
+<div class="card" style="background:#05070c;border-color:#1a202c;">
+<div class="top-bar" style="border-bottom:1px solid rgba(234,179,8,0.22);padding-bottom:10px;">
+<div>
+<h1 style="color:#eab308;">Choose Your Senior Club</h1>
+<p class="sub" id="club-pick-sub">3 offers from different leagues matched to your OVR</p>
+</div>
+<span class="pill" id="club-pick-ovr">OVR 55</span>
+</div>
+<div id="club-offers-grid" style="display:flex;flex-direction:column;gap:8px;"></div>
+</div>
+</section>
+​<!-- SCREEN 3: MAIN CAREER SIM -->
+<section class="screen" id="screen-career">
+<div class="card">
+<div class="top-bar">
+<h1>⚽ Pitch Career Sim</h1>
+<div class="hud-row">
+<span class="chip" id="hud-club">Northbridge FC</span>
+<span class="chip" id="hud-md">S1 · MD 1/10</span>
+<span class="chip" id="hud-ovr">OVR 55</span>
+<span class="chip" id="hud-bank">£6.0k</span>
+<span class="chip" id="hud-rep">Rep 20</span>
+<button class="btn btn-gold" id="retire-btn" type="button">Retire & Summary</button>
+<button class="btn btn-dark" id="new-career-btn" type="button">New Career</button>
+</div>
+</div>
+</div>
+​<div class="card" style="background:#05070c;border-color:#1a202c;">
+<div class="top-bar" style="border-bottom:1px solid rgba(234,179,8,0.22);padding-bottom:10px;">
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+<span id="md-heading" style="color:#eab308;font-weight:900;letter-spacing:0.06em;text-transform:uppercase;font-size:0.95rem;">MATCHDAY 1 · VS MERSEYSIDE REDS</span>
+<label style="display:inline-flex;align-items:center;gap:6px;font-size:0.84rem;color:var(--text);cursor:pointer;">
+<input type="checkbox" id="quick-sim-cb" />
+<span>Quick sim</span>
+</label>
+</div>
+<span class="sub" id="md-counter" style="font-weight:800;letter-spacing:0.05em;">SEASON 1 · 1 OF 10</span>
+</div>
+​<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+<span class="sub" id="md-player-spec" style="text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">PRO CAREER</span>
+<span class="sub" id="md-record" style="font-weight:800;">0G · 0A</span>
+</div>
+​<p id="md-prompt" style="font-size:1rem;font-weight:600;color:var(--text);line-height:1.45;"></p>
+​<div id="md-choices" style="display:flex;flex-direction:column;gap:8px;"></div>
+</div>
+​<div class="card">
+<div class="tabs">
+<button class="tab active" data-tab="player" type="button">Player</button>
+<button class="tab" data-tab="training" type="button">Training</button>
+<button class="tab" data-tab="league" type="button">League</button>
+<button class="tab" data-tab="transfers" type="button">Transfers</button>
+<button class="tab" data-tab="perks" type="button">Sponsors & Physio</button>
+<button class="tab" data-tab="history" type="button">History</button>
+<button class="tab" data-tab="saves" type="button">Saves</button>
+<button class="tab" data-tab="log" type="button">Log</button>
+</div>
+​<div class="panel active" id="panel-player">
+<div class="box" id="player-card-info"></div>
+<div class="attr-list" id="career-attrs"></div>
+</div>
+​<div class="panel" id="panel-training">
+<div class="box">
+<div style="display:flex;justify-content:space-between;"><span>Energy</span><strong id="energy-txt">100%</strong></div>
+<div class="attr-track"><div class="attr-fill" id="energy-bar" style="width:100%;background:var(--green);"></div></div>
+</div>
+<div class="hud-row">
+<button class="btn btn-green" data-train="shooting" type="button">Drill Shooting</button>
+<button class="btn btn-blue" data-train="pace" type="button">Sprint Work</button>
+<button class="btn btn-gold" data-train="passing" type="button">Vision Rondo</button>
+<button class="btn btn-dark" data-train="rest" type="button">Ice Bath</button>
+</div>
+</div>
+​<div class="panel" id="panel-league">
+<table>
+<thead><tr><th>#</th><th>Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead>
+<tbody id="league-body"></tbody>
+</table>
+</div>
+​<div class="panel" id="panel-transfers">
+<div class="box">
+<strong>Agent & Board Actions</strong>
+<div class="hud-row">
+<button class="btn btn-gold" id="req-transfer-btn" type="button">Request Transfer</button>
+<button class="btn btn-blue" id="req-wage-btn" type="button">Ask Pay Rise</button>
+<button class="btn btn-dark" id="req-loan-btn" type="button">Request Loan</button>
+</div>
+</div>
+<div id="offers-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+</div>
+​<div class="panel" id="panel-perks">
+<div class="box">
+<div style="display:flex;justify-content:space-between;"><strong>Private Physio</strong><span>£4.0k</span></div>
+<span class="sub">Clears injuries and restores energy to 100%.</span>
+<button class="btn btn-green" id="physio-btn" type="button">Book Physio</button>
+</div>
+<div id="sponsors-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+</div>
+​<div class="panel" id="panel-history">
+<table>
+<thead><tr><th>S</th><th>Club</th><th>Pos</th><th>G/A</th><th>Awards</th></tr></thead>
+<tbody id="history-body"></tbody>
+</table>
+</div>
+​<div class="panel" id="panel-saves">
+<div class="box">
+<strong>Career Save Slots (Local)</strong>
+<div class="hud-row">
+<button class="btn btn-green" data-save="1" type="button">Save Slot 1</button>
+<button class="btn btn-blue" data-load="1" type="button">Load Slot 1</button>
+<button class="btn btn-green" data-save="2" type="button">Save Slot 2</button>
+<button class="btn btn-blue" data-load="2" type="button">Load Slot 2</button>
+</div>
+<button class="btn btn-dark" id="export-code-btn" type="button">Copy Career Summary</button>
+</div>
+</div>
+​<div class="panel" id="panel-log">
+<div class="feed" id="feed"></div>
+</div>
+</div>
+​<div class="card" id="season-review-card" style="display:none;border-color:var(--gold);">
+<div class="top-bar">
+<h2 style="font-size:1rem;font-weight:900;color:#eab308;" id="review-title">Season Review</h2>
+<button class="btn btn-green" id="close-review-btn" type="button">Continue Next Season</button>
+</div>
+<div id="review-body" class="sub" style="line-height:1.55;"></div>
+</div>
+</section>
+<!-- SCREEN 4: CAREER SUMMARY & REAL PLAYER MATCH -->
+<section class="screen" id="screen-summary">
+<div class="card" style="background:#05070c;border-color:var(--gold);">
+<div class="top-bar" style="border-bottom:1px solid rgba(234,179,8,0.28);padding-bottom:10px;">
+<div>
+<h1 style="color:#eab308;">All-Time Career Summary</h1>
+<p class="sub" id="summary-subtitle">Final career numbers & career archetype match</p>
+</div>
+<button class="btn btn-green" id="summary-new-btn" type="button">Start New Career</button>
+</div>
+<div class="box" id="summary-stats"></div>
+<div class="box" style="border-color:var(--accent);" id="summary-comparison"></div>
+</div>
+</section>
+</div>
+​<div class="toast" id="toast"></div>
+​<script>
+(function () {
+const CLUBS = [
+{ id: "merseyside_red", name: "Merseyside Reds", rating: 86, wage: 18000, color: "#ef4444" },
+{ id: "man_sky", name: "Manchester Sky", rating: 88, wage: 22000, color: "#38bdf8" },
+{ id: "madrid_blanc", name: "Madrid Blancos", rating: 89, wage: 24000, color: "#f8fafc" },
+{ id: "catalunya_blau", name: "Catalunya Blaugrana", rating: 87, wage: 20000, color: "#a855f7" },
+{ id: "munich_star", name: "Munich Stern", rating: 86, wage: 19000, color: "#dc2626" },
+{ id: "london_gunners", name: "North London Cannons", rating: 85, wage: 16500, color: "#f97316" },
+{ id: "turin_zebra", name: "Turin Zebras", rating: 81, wage: 11000, color: "#94a3b8" },
+{ id: "harbor_town", name: "East London Hammers", rating: 74, wage: 4800, color: "#7c3aed" },
+{ id: "northbridge", name: "Northbridge Rovers", rating: 68, wage: 1800, color: "#22c55e" }
+];
+​const NATIONS = [
+{ code: "ENG", flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", name: "England" },
+{ code: "BRA", flag: "🇧🇷", name: "Brazil" },
+{ code: "ESP", flag: "🇪🇸", name: "Spain" },
+{ code: "FRA", flag: "🇫🇷", name: "France" },
+{ code: "GER", flag: "🇩🇪", name: "Germany" },
+{ code: "ARG", flag: "🇦🇷", name: "Argentina" },
+{ code: "CRO", flag: "🇭🇷", name: "Croatia" },
+{ code: "KOR", flag: "🇰🇷", name: "South Korea" },
+{ code: "NGA", flag: "🇳🇬", name: "Nigeria" },
+{ code: "JPN", flag: "🇯🇵", name: "Japan" },
+{ code: "ITA", flag: "🇮🇹", name: "Italy" },
+{ code: "POR", flag: "🇵🇹", name: "Portugal" },
+{ code: "NED", flag: "🇳🇱", name: "Netherlands" },
+{ code: "URU", flag: "🇺🇾", name: "Uruguay" },
+{ code: "COL", flag: "🇨🇴", name: "Colombia" },
+{ code: "MEX", flag: "🇲🇽", name: "Mexico" },
+{ code: "MAR", flag: "🇲🇦", name: "Morocco" },
+{ code: "SEN", flag: "🇸🇳", name: "Senegal" },
+{ code: "USA", flag: "🇺🇸", name: "United States" },
+{ code: "BEL", flag: "🇧🇪", name: "Belgium" }
+];
+​const NATION_NAMES = {
+ENG: { first: ["Oliver", "Harry", "Charlie", "George", "Leo"], last: ["Smith", "Walker", "Davies", "Wright", "Evans"] },
+BRA: { first: ["Lucas", "Gabriel", "Matheus", "Rafael", "Arthur"], last: ["Silva", "Santos", "Oliveira", "Costa", "Souza"] },
+ESP: { first: ["Mateo", "Hugo", "Pablo", "Diego", "Javier"], last: ["Garcia", "Lopez", "Navarro", "Torres", "Ruiz"] },
+FRA: { first: ["Enzo", "Louis", "Theo", "Jules", "Mathis"], last: ["Laurent", "Bernard", "Moreau", "Simon", "Rousseau"] },
+GER: { first: ["Jonas", "Lukas", "Leon", "Felix", "Tim"], last: ["Bauer", "Weber", "Wagner", "Fischer", "Becker"] },
+ARG: { first: ["Thiago", "Lautaro", "Facundo", "Joaquin", "Julian"], last: ["Alvarez", "Fernandez", "Diaz", "Gomez", "Paz"] },
+CRO: { first: ["Luka", "Ivan", "Marko", "Josip", "Domagoj"], last: ["Kovac", "Modric", "Babic", "Horvat", "Peric"] },
+KOR: { first: ["Min-jun", "Ji-hoon", "Seo-jun", "Hyun-woo", "Jae-min"], last: ["Park", "Kim", "Lee", "Choi", "Jung"] },
+NGA: { first: ["Chinedu", "Tunde", "Emeka", "Kelechi", "Obinna"], last: ["Osei", "Adeyemi", "Okonkwo", "Balogun", "Eze"] },
+JPN: { first: ["Haruto", "Ren", "Sota", "Kaito", "Yuto"], last: ["Sato", "Takahashi", "Tanaka", "Watanabe", "Ito"] },
+ITA: { first: ["Lorenzo", "Matteo", "Federico", "Nicolo", "Davide"], last: ["Rossi", "Conti", "Esposito", "Ricci", "Greco"] },
+POR: { first: ["Diogo", "Rafael", "Goncalo", "Joao", "Tomas"], last: ["Silva", "Ferreira", "Pereira", "Carvalho", "Mendes"] },
+NED: { first: ["Daan", "Sem", "Bram", "Milan", "Noah"], last: ["De Vries", "Bakker", "Jansen", "Visser", "Smit"] },
+URU: { first: ["Federico", "Darwin", "Facundo", "Rodrigo", "Matias"], last: ["Suarez", "Gimenez", "Vecino", "Araujo", "Bentancur"] },
+COL: { first: ["Luis", "James", "Jhon", "Daniel", "Mateo"], last: ["Rodriguez", "Diaz", "Cuadrado", "Zapata", "Mina"] },
+MEX: { first: ["Santiago", "Hirving", "Edson", "Diego", "Carlos"], last: ["Hernandez", "Lozano", "Alvarez", "Ochoa", "Vela"] },
+MAR: { first: ["Achraf", "Hakim", "Brahim", "Azzedine", "Bilal"], last: ["Hakimi", "Ziyech", "En-Nesyri", "Amrabat", "El Khannouss"] },
+SEN: { first: ["Sadio", "Ismaila", "Pape", "Nicolas", "Iliman"], last: ["Mane", "Sarr", "Gueye", "Jackson", "Ndiaye"] },
+USA: { first: ["Christian", "Tyler", "Giovanni", "Weston", "Ricardo"], last: ["Pulisic", "Adams", "Reyna", "McKennie", "Pepi"] },
+BEL: { first: ["Kevin", "Jeremy", "Lois", "Amadou", "Charles"], last: ["De Bruyne", "Doku", "Openda", "Onana", "Lukaku"] }
+};
+​const POSITIONS = ["ST", "LW", "CAM", "CM"];
+const YOUTH_STAGES = [
+{ age: 11, title: "Age 11 · Neighborhood Cages", desc: "A rainy Tuesday evening and the local iron cage is packed with older kids. You get one chance to earn a spot.", choices: [
+{ label: "Take on the full-back 1v1", pace: 2, shooting: 0, passing: 0, rep: 1, bank: 100, note: "Slightly sharper first-step speed." },
+{ label: "Play quick one-twos & keep it moving", pace: 0, shooting: 0, passing: 2, rep: 1, bank: 0, note: "Cleaner short passing under pressure." },
+{ label: "Crash the back post on rebounds", pace: 0, shooting: 2, passing: 0, rep: 1, bank: 0, note: "Marginal lift to finishing." }
+]},
+{ age: 12, title: "Age 12 · District Cup", desc: "Your U12 coach pulls you aside before penalties—nobody expects a hero, just composure.", choices: [
+{ label: "Pick the corner & hit it early", pace: 0, shooting: 2, passing: 0, rep: 2, bank: 0, note: "Small bump to shot accuracy." },
+{ label: "Set up a teammate for the tap-in", pace: 0, shooting: 0, passing: 2, rep: 2, bank: 150, note: "Tiny boost to vision & trust." },
+{ label: "Outrun the press down the touchline", pace: 2, shooting: 0, passing: 0, rep: 1, bank: 0, note: "Slight gain in sprint pace." }
+]},
+{ age: 13, title: "Age 13 · Academy Trial", desc: "Scouts are in the stands taking notes on your off-the-ball habits rather than tricks.", choices: [
+{ label: "Time runs behind the center-back", pace: 2, shooting: 0, passing: 0, rep: 2, bank: 0, note: "Minor pace tick." },
+{ label: "Drop deep to break the first line", pace: 0, shooting: 0, passing: 2, rep: 2, bank: 200, note: "Small passing improvement." },
+{ label: "Stay narrow & test the keeper", pace: 0, shooting: 2, passing: 0, rep: 1, bank: 0, note: "Slight finishing edge." }
+]},
+{ age: 14, title: "Age 14 · Growth Spurt", desc: "Your knees ache after training and your stride feels slightly awkward. How do you adapt?", choices: [
+{ label: "Short stride drills on grass", pace: 2, shooting: 0, passing: 0, rep: 1, bank: 0, note: "Gentle pace adjustment." },
+{ label: "Wall-pass rhythm work", pace: 0, shooting: 0, passing: 2, rep: 1, bank: 250, note: "Modest passing bump." },
+{ label: "Light balance & curled shots", pace: 0, shooting: 2, passing: 0, rep: 2, bank: 0, note: "Small shooting gain." }
+]},
+{ age: 15, title: "Age 15 · Rivalry Derby", desc: "A packed U15 derby where tempers flare and space disappears in the final third.", choices: [
+{ label: "Hit early diagonal switches", pace: 0, shooting: 0, passing: 2, rep: 2, bank: 250, note: "Slight boost to distribution." },
+{ label: "Attack the gap on transitions", pace: 2, shooting: 0, passing: 0, rep: 2, bank: 0, note: "Small acceleration gain." },
+{ label: "Take a quick snap-shot in traffic", pace: 0, shooting: 2, passing: 0, rep: 2, bank: 0, note: "Tiny shooting bump." }
+]},
+{ age: 16, title: "Age 16 · Scholarship Choices", desc: "The club offers a modest youth stipend if you commit to their development plan.", choices: [
+{ label: "Focus on one-touch triangles", pace: 0, shooting: 0, passing: 2, rep: 2, bank: 500, note: "Small passing lift." },
+{ label: "Work on near-post strikes", pace: 0, shooting: 2, passing: 0, rep: 2, bank: 300, note: "Modest shooting tick." },
+{ label: "Track back & burst forward", pace: 2, shooting: 0, passing: 0, rep: 2, bank: 400, note: "Light pace increase." }
+]},
+{ age: 17, title: "Age 17 · Reserve Bench", desc: "Called up to the senior reserves for the last 20 minutes—one clean action could stick.", choices: [
+{ label: "Recycle possession calmly", pace: 0, shooting: 0, passing: 2, rep: 3, bank: 500, note: "Slight passing polish." },
+{ label: "Stretch the back line late", pace: 2, shooting: 0, passing: 0, rep: 3, bank: 400, note: "Minor pace bump." },
+{ label: "Fire on the half-turn", pace: 0, shooting: 2, passing: 0, rep: 3, bank: 500, note: "Small finishing lift." }
+]}
+];
+​const SPONSORS = [
+{ id: "stride", name: "Stride Boot Co.", repReq: 30, bonus: 2500, signed: false },
+{ id: "pulse", name: "Pulse Hydration", repReq: 55, bonus: 6500, signed: false },
+{ id: "apex", name: "Apex Global Kit", repReq: 80, bonus: 15000, signed: false }
+];
+​const state = {
+prospects: [],
+selectedIdx: 0,
+youthIdx: 0,
+season: 1,
+matchday: 1,
+clubId: "northbridge",
+wage: 1800,
+bankroll: 6000,
+reputation: 20,
+mentality: "balanced",
+injuryWeeks: 0,
+transferRequested: false,
+loanActive: false,
+sponsors: SPONSORS.map((s) => ({ ...s })),
+player: null,
+table: [],
+contractYears: 3,
+boardConfidence: 75,
+caps: 0,
+intlGoals: 0,
+history: [],
+feed: [],
+match: { running: false, paused: false, minute: 0, home: 0, away: 0, goals: 0, assists: 0, decs: 0, opp: null, timer: null, bx: 0.5, by: 0.5 }
+};
+​const randInt = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const getClub = (id) => {
+if (state.activeClub && state.activeClub.id === id) return state.activeClub;
+return CLUBS.find((c) => c.id === id) || CLUBS[0];
+};
+const getOVR = (p = state.player) => p ? Math.round((p.pace + p.shooting + p.passing) / 3) : 44;
+​function toast(msg) {
+const el = document.getElementById("toast");
+el.textContent = msg;
+el.classList.add("show");
+clearTimeout(toast._t);
+toast._t = setTimeout(() => el.classList.remove("show"), 1800);
+}
+​function faceSVG(name) {
+let h = 2166136261;
+for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 16777619);
+const seed = Math.abs(h);
+const skins = ["#f5cfa8", "#e2b285", "#c58652", "#975b32", "#5f371c"];
+const hairs = ["#1d1714", "#462917", "#6f3f21", "#9b7248"];
+const skin = skins[seed % skins.length];
+const hair = hairs[(seed >> 3) % hairs.length];
+const style = (seed >> 6) % 3;
+const r = [];
+const px = (x, y, c) => r.push(&lt;rect x=&quot;${x}&quot; y=&quot;${y}&quot; width=&quot;1&quot; height=&quot;1&quot; fill=&quot;${c}&quot;/&gt;);
+​// Hair crown (14x14 retro head grid)
+for (let x = 4; x <= 9; x++) px(x, 1, hair);
+for (let x = 3; x <= 10; x++) px(x, 2, hair);
+for (let x = 3; x <= 10; x++) px(x, 3, hair);
+if (style === 0) {
+px(7, 4, hair); px(8, 4, hair); px(9, 4, hair);
+} else if (style === 1) {
+px(3, 4, hair); px(9, 4, hair); px(10, 4, hair);
+} else {
+px(3, 4, hair); px(4, 4, hair); px(10, 4, hair);
+}
+​// Face & ears
+for (let y = 4; y <= 10; y++) for (let x = 3; x <= 10; x++) {
+if (y === 4 && r.some((item) => item.includes(x=&quot;${x}&quot; y=&quot;4&quot;))) continue;
+px(x, y, skin);
+}
+px(2, 6, skin); px(2, 7, skin);
+px(11, 6, skin); px(11, 7, skin);
+for (let x = 4; x <= 9; x++) px(x, 11, skin);
+px(5, 12, skin); px(6, 12, skin); px(7, 12, skin); px(8, 12, skin);
+​// Angled brows & eyes like retro fighter/sim portraits
+px(4, 6, "#0b0f17"); px(5, 6, "#0b0f17"); px(5, 7, "#0b0f17");
+px(9, 6, "#0b0f17"); px(8, 6, "#0b0f17"); px(8, 7, "#0b0f17");
+​// Mouth / stubble accent
+if (seed % 2 === 0) {
+for (let x = 5; x <= 8; x++) px(x, 9, hair);
+px(6, 10, "#0b0f17"); px(7, 10, "#0b0f17");
+} else {
+for (let x = 5; x <= 8; x++) px(x, 10, "#0b0f17");
+}
+​return &lt;svg class=&quot;face&quot; viewBox=&quot;0 0 14 14&quot; shape-rendering=&quot;crispEdges&quot; aria-hidden=&quot;true&quot;&gt;&lt;rect width=&quot;14&quot; height=&quot;14&quot; fill=&quot;#111317&quot;/&gt;${r.join(&quot;&quot;)}&lt;/svg&gt;;
+}
+​function renderBars(el, p) {
+const stamina = Math.max(30, Math.min(99, Math.round((p.energy + p.pace) / 2)));
+const tech = Math.max(30, Math.min(99, Math.round((p.shooting + p.passing) / 2)));
+const iq = Math.max(30, Math.min(99, Math.round(p.passing * 0.7 + p.form * 3)));
+const rows = [
+["Pace", p.pace, "#ef4444"],
+["Shooting", p.shooting, "#f97316"],
+["Passing", p.passing, "#eab308"],
+["Stamina", stamina, "#22c55e"],
+["Technique", tech, "#3b82f6"],
+["Football IQ", iq, "#a855f7"]
+];
+el.innerHTML = rows.map(([k, v, c]) => &lt;div class=&quot;attr-row&quot;&gt; &lt;div class=&quot;attr-head&quot;&gt;&lt;span class=&quot;sub&quot;&gt;${k}&lt;/span&gt;&lt;span&gt;${v}&lt;/span&gt;&lt;/div&gt; &lt;div class=&quot;attr-track&quot;&gt;&lt;div class=&quot;attr-fill&quot; style=&quot;width:${Math.max(5, Math.min(100, v))}%;background:${c};&quot;&gt;&lt;/div&gt;&lt;/div&gt; &lt;/div&gt;).join("");
+}
+​function showScreen(id) {
+document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+}
+​function rollProspects() {
+const tiers = [randInt(46, 51), randInt(42, 46), randInt(37, 41)];
+const nationPool = [...NATIONS].sort(() => Math.random() - 0.5).slice(0, 3);
+const posPool = [...POSITIONS].sort(() => Math.random() - 0.5).slice(0, 3);
+state.prospects = tiers.map((base, i) => {
+const nation = nationPool[i];
+const pool = NATION_NAMES[nation.code] || NATION_NAMES.ENG;
+const name = ${pool.first[randInt(0, 4)]} ${pool.last[randInt(0, 4)]};
+const pos = posPool[i];
+return {
+name, nation, pos, age: 11, form: 6.5, energy: 100,
+pace: Math.max(30, Math.min(60, base + randInt(-3, 4))),
+shooting: Math.max(30, Math.min(60, base + randInt(-3, 4))),
+passing: Math.max(30, Math.min(60, base + randInt(-3, 4)))
+};
+});
+state.selectedIdx = 0;
+renderStarter();
+}
+​function renderStarter() {
+const grid = document.getElementById("prospects-grid");
+grid.innerHTML = state.prospects.map((pr, i) => `
+<div class="prospect {i === state.selectedIdx ? &quot;selected&quot; : &quot;&quot;}&quot; data-p=&quot;{i}">
+{faceSVG(pr.name)}
+&lt;div style=&quot;font-size:0.78rem;font-weight:800;&quot;&gt;{pr.name}</div>
+<div style="display:flex;gap:4px;align-items:center;"><span class="pill">{pr.pos}&lt;/span&gt;&lt;span class=&quot;sub&quot;&gt;{pr.nation.flag} ${pr.nation.code}</span></div>
+<div class="sub">Age ${pr.age} · OVR ${getOVR(pr)}</div>
+​</div>
+).join(&quot;&quot;); grid.querySelectorAll(&quot;[data-p]&quot;).forEach((el) =&gt; { el.addEventListener(&quot;click&quot;, () =&gt; { state.selectedIdx = Number(el.dataset.p); renderStarter(); }); }); const p = state.prospects[state.selectedIdx]; if (p) { renderBars(document.getElementById(&quot;starter-attrs&quot;), p); document.getElementById(&quot;starter-summary&quot;).textContent = {p.name} ({p.nation.flag} ${p.pos} · OVR ${getOVR(p)})`;
+}
+}
+​function startYouth() {
+const chosen = state.prospects[state.selectedIdx];
+if (!chosen) return;
+state.player = { ...chosen, goals: 0, assists: 0, apps: 0, trophies: 0, seasonGoals: 0, seasonAssists: 0, morale: 85 };
+state.season = 1; state.matchday = 1; state.clubId = "northbridge"; state.wage = 1800;
+state.bankroll = 6000; state.reputation = 20; state.injuryWeeks = 0;
+state.transferRequested = false; state.loanActive = false;
+state.sponsors = SPONSORS.map((x) => ({ ...x }));
+state.feed = [];
+state.youthIdx = 0;
+renderYouth();
+showScreen("screen-youth");
+}
+​function finishYouthToPro() {
+state.player.age = 18;
+initLeague();
+state.match.opp = pickOpp();
+addFeed(Turned 18! ${state.player.name} debuts for Northbridge Rovers (OVR ${getOVR()})., "goal");
+showScreen("screen-career");
+renderCareer();
+drawPitch();
+}
+​const REAL_LEAGUES = {
+ENG: "Premier League",
+BRA: "Campeonato Brasileiro Série A",
+ESP: "La Liga",
+FRA: "Ligue 1",
+GER: "Bundesliga",
+ARG: "Liga Profesional",
+CRO: "HNL",
+KOR: "K League 1",
+NGA: "NPFL",
+JPN: "J1 League",
+ITA: "Serie A",
+POR: "Liga Portugal",
+NED: "Eredivisie",
+URU: "Primera División",
+COL: "Categoría Primera A",
+MEX: "Liga MX",
+MAR: "Botola Pro",
+SEN: "Ligue 1",
+USA: "Major League Soccer",
+BEL: "Belgian Pro League"
+};
+​const LEAGUE_OFFERS = [
+{ id: "northbridge", name: "Northbridge Rovers", league: "EFL Championship", rating: 68, wage: 1800, color: "#22c55e" },
+{ id: "valle_azul", name: "Valle Azul CF", league: "La Liga", rating: 71, wage: 2900, color: "#38bdf8" },
+{ id: "rhein_werk", name: "Rhein Werk 09", league: "Bundesliga", rating: 75, wage: 5200, color: "#eab308" },
+{ id: "merseyside_red", name: "Merseyside Reds", league: "Premier League", rating: 86, wage: 18000, color: "#ef4444" },
+{ id: "madrid_blanc", name: "Madrid Blancos", league: "La Liga", rating: 89, wage: 24000, color: "#f8fafc" },
+{ id: "munich_star", name: "Munich Stern", league: "Bundesliga", rating: 86, wage: 19000, color: "#dc2626" }
+];
+​function openClubSelection() {
+const ovr = getOVR();
+document.getElementById("club-pick-ovr").textContent = OVR ${ovr};
+const natCode = (state.player && state.player.nation && state.player.nation.code) || "ENG";
+const natName = (state.player && state.player.nation && state.player.nation.name) || "England";
+const homeClub = {
+id: home_${natCode.toLowerCase()},
+name: ${natName} Sporting,
+league: REAL_LEAGUES[natCode] || "Premier League",
+rating: Math.max(66, Math.min(86, ovr + 12)),
+wage: Math.max(2200, ovr * 160),
+color: "#22c55e"
+};
+const picks = [
+homeClub,
+LEAGUE_OFFERS[1],
+ovr >= 68 ? LEAGUE_OFFERS[3] : LEAGUE_OFFERS[2]
+];
+const box = document.getElementById("club-offers-grid");
+box.innerHTML = picks.map((c, i) => {
+const ok = ovr >= c.rating - 24 || i === 0;
+return &lt;button class=&quot;choice-btn&quot; data-pickclub=&quot;${i}&quot; ${ok ? &quot;&quot; : &quot;disabled&quot;} type=&quot;button&quot;&gt; &lt;div style=&quot;display:flex;justify-content:space-between;align-items:center;font-weight:800;&quot;&gt; &lt;span&gt;${c.name} · &lt;span class=&quot;sub&quot;&gt;${c.league}&lt;/span&gt;&lt;/span&gt; &lt;span style=&quot;color:var(--green);&quot;&gt;£${(c.wage / 1000).toFixed(1)}k/w&lt;/span&gt; &lt;/div&gt; &lt;span class=&quot;sub&quot;&gt;Rating ${c.rating} · ${ok ? &quot;Offer on the table&quot; :Need higher OVR for ${c.league}}&lt;/span&gt; &lt;/button&gt; ;
+}).join("");
+box.querySelectorAll("[data-pickclub]").forEach((btn) => btn.addEventListener("click", () => {
+const c = picks[Number(btn.dataset.pickclub)];
+state.activeClub = c; state.clubId = c.id; state.wage = c.wage; state.bankroll += c.wage;
+initLeague(); state.match.opp = pickOpp();
+addFeed(Signed for ${c.name} (${c.league}) at age 18!, "goal");
+showScreen("screen-career"); renderCareer();
+}));
+showScreen("screen-club");
+}
+​function finishYouthToPro() {
+state.player.age = 18;
+openClubSelection();
+}
+​function renderYouth() {
+const st = YOUTH_STAGES[state.youthIdx];
+document.getElementById("youth-heading").textContent = st.title.toUpperCase();
+document.getElementById("youth-step").textContent = DECISION ${state.youthIdx + 1} OF ${YOUTH_STAGES.length};
+document.getElementById("youth-player-label").textContent = ${state.player.name} · ${state.player.nation.flag} ${state.player.pos};
+document.getElementById("youth-ovr-label").textContent = OVR ${getOVR()};
+document.getElementById("youth-desc").textContent = st.desc;
+​const box = document.getElementById("youth-choices");
+box.innerHTML = st.choices.map((c, i) => &lt;button class=&quot;choice-btn&quot; data-yc=&quot;${i}&quot; type=&quot;button&quot;&gt; &lt;div style=&quot;display:flex;justify-content:space-between;align-items:center;font-weight:700;&quot;&gt; &lt;span&gt;${c.label}&lt;/span&gt; &lt;span class=&quot;sub&quot; style=&quot;font-size:0.74rem;letter-spacing:0.06em;&quot;&gt;${c.bank ?£${c.bank}: &quot;FREE&quot;}&lt;/span&gt; &lt;/div&gt; &lt;span class=&quot;sub&quot;&gt;${c.note}&lt;/span&gt; &lt;/button&gt;).join("");
+​box.querySelectorAll("[data-yc]").forEach((btn) => {
+btn.addEventListener("click", () => {
+const c = st.choices[Number(btn.dataset.yc)];
+state.player.pace = Math.min(92, state.player.pace + c.pace);
+state.player.shooting = Math.min(92, state.player.shooting + c.shooting);
+state.player.passing = Math.min(92, state.player.passing + c.passing);
+state.reputation = Math.min(100, state.reputation + c.rep);
+state.bankroll += c.bank;
+addFeed(Age ${st.age}: ${c.label}, "goal");
+state.youthIdx += 1;
+if (document.getElementById("quick-growth-cb").checked) {
+while (state.youthIdx < YOUTH_STAGES.length) {
+const rem = YOUTH_STAGES[state.youthIdx].choices[0];
+state.player.pace = Math.min(92, state.player.pace + rem.pace);
+state.player.shooting = Math.min(92, state.player.shooting + rem.shooting);
+state.player.passing = Math.min(92, state.player.passing + rem.passing);
+state.reputation = Math.min(100, state.reputation + rem.rep);
+state.bankroll += rem.bank;
+state.youthIdx += 1;
+}
+finishYouthToPro();
+} else if (state.youthIdx < YOUTH_STAGES.length) {
+renderYouth();
+} else {
+finishYouthToPro();
+}
+});
+});
+}
+​function initLeague() {
+state.table = CLUBS.map((c) => ({ id: c.id, name: c.name, rating: c.rating, p: 0, w: 0, d: 0, l: 0, gd: 0, pts: 0 }));
+}
+function pickOpp() {
+const list = CLUBS.filter((c) => c.id !== state.clubId);
+return list[(state.matchday + state.season) % list.length];
+}
+function addFeed(text, cls = "") {
+state.feed.unshift({ text, cls });
+if (state.feed.length > 30) state.feed.pop();
+document.getElementById("feed").innerHTML = state.feed.map((f) => &lt;div class=&quot;feed-item ${f.cls}&quot;&gt;${f.text}&lt;/div&gt;).join("");
+}
+​const MD_PROMPTS = [
+"The gaffer hands you the ball before kick-off against {opp}.",
+"Tight midfield battle vs {opp} — how do you impose yourself?",
+"Away crowd is loud at {opp}. Pick your matchday approach.",
+"Late-game pressure vs {opp} — decide the decisive play."
+];
+​function resolveMatchdayChoice(optIdx) {
+const opp = state.match.opp || pickOpp();
+const club = getClub(state.clubId);
+const p = state.player;
+const choices = [
+{ label: "Hunt the killer ball", kind: "passing", fee: "FREE", boost: 0.14 },
+{ label: "Attack the box directly", kind: "shooting", fee: "FREE", boost: 0.16 },
+{ label: "Press & counter-attack", kind: "pace", fee: "£500", boost: 0.15 }
+];
+const ch = choices[optIdx] || choices[0];
+if (optIdx === 2 && state.bankroll >= 500) state.bankroll -= 500;
+const posFit = (p.pos === "ST" && ch.kind === "shooting") ||
+((p.pos === "CAM" || p.pos === "CM") && ch.kind === "passing") ||
+(p.pos === "LW" && ch.kind === "pace");
+const fitBonus = posFit ? 0.14 : 0.04;
+if (posFit) {
+p[ch.kind] = Math.min(96, p[ch.kind] + (Math.random() < 0.35 ? 1 : 0));
+p.morale = Math.min(100, p.morale + 3);
+}
+​const edge = (club.rating + getOVR() * 0.35 - opp.rating) / 14 + fitBonus;
+const h = Math.max(0, Math.round(Math.random() * 2.2 + edge + ch.boost));
+const a = Math.max(0, Math.round(Math.random() * 1.9 - edge * 0.5));
+const posProfiles = {
+ST:  { goalBase: 0.48, assistBase: 0.16 },
+LW:  { goalBase: 0.36, assistBase: 0.28 },
+CAM: { goalBase: 0.26, assistBase: 0.42 },
+CM:  { goalBase: 0.15, assistBase: 0.34 }
+};
+const prof = posProfiles[p.pos] || posProfiles.ST;
+const goalProb = Math.min(0.75, prof.goalBase + (ch.kind === "shooting" ? 0.14 : 0) + (p.shooting - 60) * 0.004);
+const assistProb = Math.min(0.72, prof.assistBase + (ch.kind === "passing" ? 0.16 : 0) + (p.passing - 60) * 0.004);
+const g = h > 0 && Math.random() < goalProb ? 1 : 0;
+const as = h > g && Math.random() < assistProb ? 1 : 0;
+​p.apps += 1; p.goals += g; p.assists += as;
+p.seasonGoals = (p.seasonGoals || 0) + g;
+p.seasonAssists = (p.seasonAssists || 0) + as;
+p.energy = Math.max(25, p.energy - 14);
+state.bankroll += Math.round(state.wage * 0.5);
+state.reputation = Math.min(100, state.reputation + g * 2 + (h > a ? 3 : 0));
+​const uRow = state.table.find((r) => r.id === state.clubId);
+const oRow = state.table.find((r) => r.id === opp.id);
+if (uRow && oRow) {
+uRow.p += 1; oRow.p += 1; uRow.gd += h - a; oRow.gd += a - h;
+if (h > a) { uRow.w += 1; uRow.pts += 3; oRow.l += 1; }
+else if (a > h) { oRow.w += 1; oRow.pts += 3; uRow.l += 1; }
+else { uRow.d += 1; oRow.d += 1; uRow.pts += 1; oRow.pts += 1; }
+}
+addFeed(MD ${state.matchday}: ${club.name} ${h}-${a} ${opp.name} (${g}G, ${as}A), h >= a ? "goal" : "warn");
+​state.matchday += 1;
+if (state.matchday > 10) {
+const sorted = [...state.table].sort((x, y) => y.pts - x.pts || y.gd - x.gd);
+const pos = sorted.findIndex((r) => r.id === state.clubId) + 1;
+const prize = pos === 1 ? 15000 : pos <= 3 ? 6000 : 2000;
+state.bankroll += prize;
+​// Season-based realistic attribute & OVR progression
+const outputScore = p.seasonGoals * 2 + p.seasonAssists * 1.5;
+const growth = outputScore >= 10 ? 3 : outputScore >= 5 ? 2 : 1;
+const agePenalty = p.age >= 31 ? -1 : 0;
+const delta = Math.max(-2, growth + agePenalty);
+p.pace = Math.max(35, Math.min(96, p.pace + delta));
+p.shooting = Math.max(35, Math.min(96, p.shooting + (p.seasonGoals >= 4 ? delta + 1 : delta)));
+p.passing = Math.max(35, Math.min(96, p.passing + (p.seasonAssists >= 3 ? delta + 1 : delta)));
+​// Team & individual awards
+const teamAwards = [];
+const indivAwards = [];
+let euroBonus = 0;
+if (pos === 1) {
+p.trophies += 1;
+state.reputation = Math.min(100, state.reputation + 10);
+teamAwards.push("🏆 League Champions");
+}
+const simTie = (label, baseEdge) => {
+const r16 = Math.random() < baseEdge ? "QF" : "R16";
+if (r16 === "R16") return ${label} R16;
+const qf = Math.random() < baseEdge * 0.92 ? "SF" : "QF";
+if (qf === "QF") return ${label} QF;
+const sf = Math.random() < baseEdge * 0.85 ? "FINAL" : "SF";
+if (sf === "SF") return ${label} SF;
+const won = Math.random() < baseEdge * 0.82;
+if (won) { p.trophies += 1; euroBonus += 12000; return 🏆 ${label} Champions; }
+return ${label} Runners-Up;
+};
+const edgeEuro = Math.min(0.92, Math.max(0.35, (getOVR() + club.rating) / 185));
+if (pos <= 4) teamAwards.push(simTie("Champions League", edgeEuro));
+else if (pos <= 6) teamAwards.push(simTie("Europa League", Math.min(0.95, edgeEuro + 0.08)));
+else teamAwards.push(simTie("Conference League", Math.min(0.97, edgeEuro + 0.14)));
+state.bankroll += euroBonus;
+if (p.seasonGoals >= 6) indivAwards.push("⚽ Golden Boot");
+if (p.seasonAssists >= 5) indivAwards.push("🎯 Playmaker of the Year");
+if (p.age <= 21 && outputScore >= 6) indivAwards.push("🌟 Young Player of the Season");
+if (pos <= 2 && outputScore >= 9) indivAwards.push("🏅 Player of the Season");
+​const awardsLine = [...teamAwards, ...indivAwards].length
+? [...teamAwards, ...indivAwards].join(" · ")
+: "No awards this season";
+​document.getElementById("review-title").textContent = Season ${state.season} Review · ${club.name};
+document.getElementById("review-body").innerHTML =
+&lt;strong&gt;League Finish:&lt;/strong&gt; #${pos} of ${CLUBS.length}&lt;br&gt; +
+&lt;strong&gt;Player Output:&lt;/strong&gt; ${p.seasonGoals} goals, ${p.seasonAssists} assists · New OVR ${getOVR()} (${delta &gt;= 0 ? +${delta} : delta})&lt;br&gt; +
+&lt;strong&gt;Awards Won:&lt;/strong&gt; ${awardsLine}&lt;br&gt; +
+&lt;strong&gt;Prize &amp; Europe:&lt;/strong&gt; +£${((prize + euroBonus) / 1000).toFixed(1)}k total · Reputation ${state.reputation} · Bankroll £${(state.bankroll / 1000).toFixed(1)}k · Trophies ${p.trophies};
+document.getElementById("season-review-card").style.display = "flex";
+const intlTournament = state.season % 4 === 0 ? "World Cup" : state.season % 2 === 0 ? "Continental Cup" : null;
+let intlLine = "";
+if (intlTournament && getOVR() >= 58) {
+const c = Math.max(2, Math.min(6, Math.round(getOVR() / 16)));
+const ig = Math.max(0, Math.round((p.seasonGoals / 4) * Math.random()));
+state.caps += c;
+state.intlGoals += ig;
+if (Math.random() < (getOVR() + state.reputation) / 185) {
+p.trophies += 1;
+intlLine = &lt;br&gt;&lt;strong&gt;International:&lt;/strong&gt; ${p.nation.flag} Won the ${intlTournament}! (+${c} caps, +${ig} intl G);
+} else {
+intlLine = &lt;br&gt;&lt;strong&gt;International:&lt;/strong&gt; ${p.nation.flag} ${intlTournament} Knockout Run (+${c} caps, +${ig} intl G);
+}
+}
+document.getElementById("review-body").innerHTML += intlLine;
+​state.history.push({
+s: state.season,
+club: club.name,
+pos: #${pos},
+ga: ${sGoals}G/${sAssists}A,
+awards: awardsLine
+});
+​state.contractYears = Math.max(0, state.contractYears - 1);
+if (pos <= 4) state.boardConfidence = Math.min(100, state.boardConfidence + 8);
+else if (pos >= 8) state.boardConfidence = Math.max(15, state.boardConfidence - 12);
+​state.season += 1; state.matchday = 1; p.age += 1; p.energy = 100;
+p.seasonGoals = 0; p.seasonAssists = 0;
+initLeague();
+try { localStorage.setItem("pitch_sim_slot_auto", JSON.stringify(state)); } catch (_) {}
+}
+state.match.opp = pickOpp();
+}
+​function renderCareer() {
+const p = state.player;
+if (!p) return;
+const club = getClub(state.clubId);
+const opp = state.match.opp || pickOpp();
+document.getElementById("hud-club").textContent = club.name;
+document.getElementById("hud-md").textContent = S${state.season} · MD ${state.matchday}/10;
+document.getElementById("hud-ovr").textContent = OVR ${getOVR()};
+document.getElementById("hud-bank").textContent = £${(state.bankroll / 1000).toFixed(1)}k;
+document.getElementById("hud-rep").textContent = Rep ${state.reputation};
+​document.getElementById("md-heading").textContent = MATCHDAY ${state.matchday} · VS ${opp.name.toUpperCase()};
+document.getElementById("md-counter").textContent = SEASON ${state.season} · ${state.matchday} OF 10;
+document.getElementById("md-player-spec").textContent = ${p.name} · ${p.nation.flag} ${p.pos} · AGE ${p.age};
+document.getElementById("md-record").textContent = ${p.goals}G · ${p.assists}A;
+document.getElementById("md-prompt").textContent = MD_PROMPTS[(state.matchday - 1) % MD_PROMPTS.length].replace("{opp}", opp.name);
+​const mdChoices = [
+{ label: "Hunt the killer ball", note: "Playmaker route · Passing focus", fee: "FREE" },
+{ label: "Attack the box directly", note: "Striker route · Finishing focus", fee: "FREE" },
+{ label: "Press & counter-attack", note: "High tempo · Extra stamina & pace", fee: "£500" }
+];
+const mdBox = document.getElementById("md-choices");
+mdBox.innerHTML = mdChoices.map((c, i) => &lt;button class=&quot;choice-btn&quot; data-mdchoice=&quot;${i}&quot; type=&quot;button&quot;&gt; &lt;div style=&quot;display:flex;justify-content:space-between;align-items:center;font-weight:700;&quot;&gt; &lt;span&gt;${c.label}&lt;/span&gt; &lt;span class=&quot;sub&quot; style=&quot;font-size:0.74rem;letter-spacing:0.06em;&quot;&gt;${c.fee}&lt;/span&gt; &lt;/div&gt; &lt;span class=&quot;sub&quot;&gt;${c.note}&lt;/span&gt; &lt;/button&gt;).join("");
+mdBox.querySelectorAll("[data-mdchoice]").forEach((btn) => btn.addEventListener("click", () => {
+const idx = Number(btn.dataset.mdchoice);
+const steps = document.getElementById("quick-sim-cb").checked ? 3 : 1;
+for (let i = 0; i < steps; i++) resolveMatchdayChoice(idx);
+renderCareer();
+}));
+​document.getElementById("player-card-info").innerHTML = &lt;div style=&quot;display:flex;gap:10px;align-items:center;&quot;&gt;${faceSVG(p.name)}&lt;div&gt;&lt;strong&gt;${p.name}&lt;/strong&gt;&lt;div class=&quot;sub&quot;&gt;${p.nation.flag} ${p.nation.name} · ${p.pos} · Age ${p.age} · £${(state.wage / 1000).toFixed(1)}k/w (${state.contractYears}y left)&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;Club: ${p.goals}G/${p.assists}A (${p.apps} apps) · Intl: ${state.caps} caps, ${state.intlGoals}G · Board ${state.boardConfidence}%&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;;
+document.getElementById("history-body").innerHTML = state.history.map((h) => &lt;tr&gt;&lt;td&gt;S${h.s}&lt;/td&gt;&lt;td&gt;${h.club}&lt;/td&gt;&lt;td&gt;${h.pos}&lt;/td&gt;&lt;td&gt;${h.ga}&lt;/td&gt;&lt;td&gt;${h.awards}&lt;/td&gt;&lt;/tr&gt;).join("");
+renderBars(document.getElementById("career-attrs"), p);
+document.getElementById("energy-txt").textContent = ${Math.round(p.energy)}%;
+document.getElementById("energy-bar").style.width = ${p.energy}%;
+​const sorted = [...state.table].sort((a, b) => b.pts - a.pts || b.gd - a.gd);
+document.getElementById("league-body").innerHTML = sorted.map((r, i) => &lt;tr class=&quot;${r.id === state.clubId ? &quot;me&quot; : &quot;&quot;}&quot;&gt;&lt;td&gt;${i + 1}&lt;/td&gt;&lt;td&gt;${r.name}&lt;/td&gt;&lt;td&gt;${r.p}&lt;/td&gt;&lt;td&gt;${r.w}&lt;/td&gt;&lt;td&gt;${r.d}&lt;/td&gt;&lt;td&gt;${r.l}&lt;/td&gt;&lt;td&gt;${r.gd}&lt;/td&gt;&lt;td&gt;${r.pts}&lt;/td&gt;&lt;/tr&gt;).join("");
+​const ovr = getOVR();
+document.getElementById("offers-list").innerHTML = CLUBS.filter((c) => c.id !== state.clubId).map((c) => {
+const ok = ovr >= c.rating - 14 || (state.transferRequested && ovr >= c.rating - 18);
+return &lt;div class=&quot;box&quot;&gt;&lt;div style=&quot;display:flex;justify-content:space-between;&quot;&gt;&lt;strong&gt;${c.name} (${c.rating})&lt;/strong&gt;&lt;span&gt;£${(c.wage / 1000).toFixed(1)}k/w&lt;/span&gt;&lt;/div&gt;&lt;button class=&quot;btn ${ok ? &quot;btn-green&quot; : &quot;btn-dark&quot;}&quot; data-sign=&quot;${c.id}&quot; ${ok ? &quot;&quot; : &quot;disabled&quot;} type=&quot;button&quot;&gt;${ok ? &quot;Sign Contract&quot; : Need OVR ${c.rating - 14}}&lt;/button&gt;&lt;/div&gt;;
+}).join("");
+document.querySelectorAll("[data-sign]").forEach((btn) => btn.addEventListener("click", () => {
+const c = getClub(btn.dataset.sign);
+state.clubId = c.id; state.wage = c.wage; state.bankroll += c.wage; state.transferRequested = false; state.loanActive = false;
+state.match.opp = pickOpp();
+addFeed(Signed for ${c.name}!, "goal");
+toast(Welcome to ${c.name});
+renderCareer();
+}));
+​document.getElementById("sponsors-list").innerHTML = state.sponsors.map((sp) => {
+const ok = !sp.signed && state.reputation >= sp.repReq;
+return &lt;div class=&quot;box&quot;&gt;&lt;div style=&quot;display:flex;justify-content:space-between;&quot;&gt;&lt;strong&gt;${sp.name}&lt;/strong&gt;&lt;span&gt;+£${(sp.bonus / 1000).toFixed(1)}k&lt;/span&gt;&lt;/div&gt;&lt;button class=&quot;btn ${sp.signed ? &quot;btn-dark&quot; : ok ? &quot;btn-gold&quot; : &quot;btn-dark&quot;}&quot; data-sp=&quot;${sp.id}&quot; ${ok ? &quot;&quot; : &quot;disabled&quot;} type=&quot;button&quot;&gt;${sp.signed ? &quot;Signed&quot; : ok ? &quot;Claim Deal&quot; : Rep ${sp.repReq}}&lt;/button&gt;&lt;/div&gt;;
+}).join("");
+document.querySelectorAll("[data-sp]").forEach((btn) => btn.addEventListener("click", () => {
+const sp = state.sponsors.find((x) => x.id === btn.dataset.sp);
+if (!sp || sp.signed) return;
+sp.signed = true; state.bankroll += sp.bonus;
+addFeed(Sponsor signed: ${sp.name}, "goal");
+renderCareer();
+}));
+}
+​document.getElementById("reroll-btn").addEventListener("click", rollProspects);
+document.getElementById("begin-youth-btn").addEventListener("click", startYouth);
+document.getElementById("close-review-btn").addEventListener("click", () => {
+document.getElementById("season-review-card").style.display = "none";
+});
+function openSummary() {
+const p = state.player;
+if (!p) return;
+const club = getClub(state.clubId);
+const totalGA = p.goals + p.assists;
+let compName = "Ronaldo Nazário";
+let compNote = "Explosive box threat whose career combined devastating bursts with clinical finishing.";
+if (p.trophies >= 4 && totalGA >= 14) {
+compName = "Lionel Messi";
+compNote = "Generational playmaker and scorer with historic trophies and decisive final-third craft.";
+} else if (p.trophies >= 3 && p.goals >= 10) {
+compName = "Cristiano Ronaldo";
+compNote = "Relentless trophy collector and big-stage scorer built on longevity and drive.";
+} else if (p.trophies >= 2 && p.passing >= 78) {
+compName = "Zinedine Zidane";
+compNote = "Elegance, big-match composure, and championship control across major finals.";
+} else if (p.assists > p.goals) {
+compName = "Xavi Hernández";
+compNote = "Metronome career defined by ball retention, angles, and unlocking defenses.";
+} else if (p.pace >= 84) {
+compName = "Pelé";
+compNote = "Electric movement, inventive flair, and title-winning output from youth to legend.";
+}
+​document.getElementById("summary-stats").innerHTML = &lt;div style=&quot;display:flex;gap:12px;align-items:center;&quot;&gt; ${faceSVG(p.name)} &lt;div&gt; &lt;strong style=&quot;font-size:1.05rem;&quot;&gt;${p.name}&lt;/strong&gt; &lt;div class=&quot;sub&quot;&gt;${p.nation.flag} ${p.nation.name} · ${p.pos} · Retired at Age ${p.age} · Final Club: ${club.name}&lt;/div&gt; &lt;/div&gt; &lt;/div&gt; &lt;div class=&quot;sub&quot; style=&quot;margin-top:8px;line-height:1.6;&quot;&gt; &lt;strong&gt;Seasons:&lt;/strong&gt; ${state.season} · &lt;strong&gt;Appearances:&lt;/strong&gt; ${p.apps}&lt;br&gt; &lt;strong&gt;Goals:&lt;/strong&gt; ${p.goals} · &lt;strong&gt;Assists:&lt;/strong&gt; ${p.assists} · &lt;strong&gt;G/A:&lt;/strong&gt; ${totalGA}&lt;br&gt; &lt;strong&gt;Peak/Final OVR:&lt;/strong&gt; ${getOVR()} · &lt;strong&gt;Trophies:&lt;/strong&gt; ${p.trophies} · &lt;strong&gt;Reputation:&lt;/strong&gt; ${state.reputation} · &lt;strong&gt;Bankroll:&lt;/strong&gt; £${(state.bankroll / 1000).toFixed(1)}k &lt;/div&gt;;
+document.getElementById("summary-comparison").innerHTML = &lt;div class=&quot;sub&quot; style=&quot;text-transform:uppercase;letter-spacing:0.06em;color:var(--accent);font-weight:800;&quot;&gt;Similar Real-World Career&lt;/div&gt; &lt;strong style=&quot;font-size:1.1rem;&quot;&gt;${compName}&lt;/strong&gt; &lt;p class=&quot;sub&quot;&gt;${compNote}&lt;/p&gt;;
+showScreen("screen-summary");
+}
+​document.getElementById("retire-btn").addEventListener("click", openSummary);
+document.getElementById("summary-new-btn").addEventListener("click", () => { rollProspects(); showScreen("screen-starter"); });
+document.getElementById("new-career-btn").addEventListener("click", () => { clearInterval(state.match.timer); state.match.running = false; rollProspects(); showScreen("screen-starter"); });
+document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => {
+document.querySelectorAll(".tab").forEach((x) => x.classList.remove("active"));
+document.querySelectorAll(".panel").forEach((x) => x.classList.remove("active"));
+t.classList.add("active");
+document.getElementById(panel-${t.dataset.tab}).classList.add("active");
+}));
+document.querySelectorAll("[data-train]").forEach((b) => b.addEventListener("click", () => {
+const k = b.dataset.train;
+if (k === "rest") { state.player.energy = Math.min(100, state.player.energy + 25); addFeed("Ice bath: +25% energy."); }
+else { state.player[k] = Math.min(99, state.player[k] + 1); state.player.energy = Math.max(20, state.player.energy - 15); addFeed(Trained ${k} +1.); }
+renderCareer();
+}));
+document.getElementById("physio-btn").addEventListener("click", () => {
+if (state.bankroll < 4000) { toast("Need £4.0k"); return; }
+state.bankroll -= 4000; state.injuryWeeks = 0; state.player.energy = 100; addFeed("Physio complete!", "goal"); renderCareer();
+});
+document.getElementById("req-transfer-btn").addEventListener("click", () => { state.transferRequested = true; state.reputation = Math.min(100, state.reputation + 4); addFeed("Transfer request submitted.", "warn"); renderCareer(); });
+document.getElementById("req-wage-btn").addEventListener("click", () => { state.wage = Math.round(state.wage * 1.15); addFeed(Wage bumped to £${(state.wage / 1000).toFixed(1)}k/w., "goal"); renderCareer(); });
+document.getElementById("req-loan-btn").addEventListener("click", () => { state.loanActive = true; state.bankroll += 2500; state.player.energy = Math.min(100, state.player.energy + 15); addFeed("Loan spell +£2.5k.", "goal"); renderCareer(); });
+​document.querySelectorAll("[data-save]").forEach((b) => b.addEventListener("click", () => {
+try {
+const snap = { ...state, match: { running: false, paused: false, minute: 0, home: 0, away: 0, goals: 0, assists: 0, decs: 0, opp: state.match.opp, timer: null, bx: 0.5, by: 0.5 } };
+localStorage.setItem(pitch_sim_slot_${b.dataset.save}, JSON.stringify(snap));
+toast(Saved to Slot ${b.dataset.save});
+} catch () { toast("Save unavailable"); }
+}));
+document.querySelectorAll("[data-load]").forEach((b) => b.addEventListener("click", () => {
+try {
+const raw = localStorage.getItem(pitch_sim_slot_${b.dataset.load});
+if (!raw) { toast("Empty slot"); return; }
+const d = JSON.parse(raw);
+Object.assign(state, d);
+state.match.timer = null; state.match.running = false;
+showScreen("screen-career"); renderCareer();
+toast(Loaded Slot ${b.dataset.load});
+} catch () { toast("Load failed"); }
+}));
+document.getElementById("export-code-btn").addEventListener("click", () => {
+const p = state.player || {};
+const txt = ${p.name || &quot;Player&quot;} (${(p.nation &amp;&amp; p.nation.code) || &quot;PRO&quot;} ${p.pos || &quot;&quot;}) · S${state.season} · OVR ${getOVR()} · ${p.goals || 0}G/${p.assists || 0}A · ${p.trophies || 0} Trophies;
+try { navigator.clipboard.writeText(txt); } catch (_) {}
+toast("Copied career summary");
+});
+rollProspects();
+initLeague();
+})();
+</script>
+</body>
+</html>
